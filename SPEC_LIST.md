@@ -3,6 +3,7 @@
 
 | SPEC | Spezialist | Inhalt |
 |------|-----------|--------|
+| `specs/BOARD_SPEC.md` | `board-dev` + `ui-dev` | Essenzbrett, Destillation (Merge), Board-Taint, Balance-/Modifier-Schicht |
 | `specs/CORE_SPEC.md` | `core-dev` | GameState, Ticker, EventBus, OfflineCalc, SaveManager |
 | `specs/RESOURCE_SPEC.md` | `resource-dev` | Ressourcen, Produktionsformel, WorldMana, Flüchtigkeit, Krüge |
 | `specs/GOLEM_SPEC.md` | `golem-dev` | GolemFactory, GolemManager, Pools, Ernte, Produktion, idle-golem |

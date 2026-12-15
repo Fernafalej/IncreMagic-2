@@ -1,0 +1,48 @@
+{
+  "ui.tab.workshop": "Workshop",
+  "ui.tab.world": "World",
+  "ui.tab.label": "Choose view",
+
+  "board.title": "Workshop",
+
+  "board.essence.title": "Essence Board",
+  "board.essence.hint": "Mark {n} adjacent cells of different colours. Aether (star) is a joker, rifts are blocked.",
+  "board.essence.reshuffle": "Reshuffle",
+  "board.essence.reshuffleHint": "Costs taint (+{amount})",
+  "board.essence.noChain": "No valid chain left – reshuffle?",
+  "board.essence.chainValid": "Chain valid",
+  "board.essence.chainInvalid": "Invalid chain – colours must differ",
+  "board.essence.cleansed": "Rift dissolved",
+
+  "board.distill.title": "Distillation",
+  "board.distill.hint": "Pick a stone, then tap a neighbouring cell to swap. {n} equal stones merge.",
+  "board.distill.store": "To storage",
+  "board.distill.storeHint": "From tier {tier} – or double-click",
+  "board.distill.flush": "Empty flask",
+  "board.distill.flushHint": "Costs taint (+{amount})",
+  "board.distill.noMerge": "No merge possible – empty the flask?",
+  "board.distill.waiting": "The flask awaits essences …",
+  "board.distill.merged": "Merged",
+
+  "board.supply.title": "Supply",
+  "board.storage.title": "Storage",
+  "board.storage.empty": "No distillates yet",
+
+  "board.taint.title": "Taint",
+  "board.taint.essence": "Essence board",
+  "board.taint.distill": "Distillation",
+  "board.taint.rune": "Runes",
+  "board.taint.total": "Total",
+
+  "board.tier": "Tier {tier}",
+
+  "board.essenceName.earth": "Earth",
+  "board.essenceName.water": "Water",
+  "board.essenceName.fire": "Fire",
+  "board.essenceName.aether": "Aether",
+  "board.essenceName.void": "Rift",
+  "board.essenceName.cyan": "Cyan",
+  "board.essenceName.yellow": "Yellow",
+  "board.essenceName.pink": "Pink",
+  "board.essenceName.slag": "Slag"
+}

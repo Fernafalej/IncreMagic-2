@@ -21,6 +21,12 @@
 
 **Abnahme:** Scribes schreiben selbstständig Aufträge; WorldMana sinkt spürbar bei hoher Aktivität.
 
+## v0.3a — Werkstatt (Phase 1)
+
+- [x] Essenzbrett, Destillation, Board-Taint, Balance-/Modifier-Schicht, Icons mit Stufen-Zahl
+- [ ] Runen aus Destillaten (A/B offen)
+- [ ] Erste Forschungen mit Runen (nutzen `setModifier`)
+
 ---
 
 *Zuletzt aktualisiert: 2026-03-31*

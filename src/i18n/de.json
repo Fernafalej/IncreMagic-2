@@ -1,0 +1,48 @@
+{
+  "ui.tab.workshop": "Werkstatt",
+  "ui.tab.world": "Welt",
+  "ui.tab.label": "Ansicht wählen",
+
+  "board.title": "Werkstatt",
+
+  "board.essence.title": "Essenzbrett",
+  "board.essence.hint": "Markiere {n} benachbarte Felder verschiedener Farbe. Äther (Stern) ist Joker, Risse sind gesperrt.",
+  "board.essence.reshuffle": "Neu mischen",
+  "board.essence.reshuffleHint": "Kostet Taint (+{amount})",
+  "board.essence.noChain": "Keine gültige Kette mehr – neu mischen?",
+  "board.essence.chainValid": "Kette gültig",
+  "board.essence.chainInvalid": "Ungültige Kette – Farben müssen verschieden sein",
+  "board.essence.cleansed": "Riss aufgelöst",
+
+  "board.distill.title": "Destillation",
+  "board.distill.hint": "Stein wählen, dann ein Nachbarfeld antippen zum Tauschen. {n} gleiche Steine verschmelzen.",
+  "board.distill.store": "Ins Lager",
+  "board.distill.storeHint": "Ab Stufe {tier} – auch per Doppelklick",
+  "board.distill.flush": "Kolben leeren",
+  "board.distill.flushHint": "Kostet Taint (+{amount})",
+  "board.distill.noMerge": "Kein Merge mehr möglich – Kolben leeren?",
+  "board.distill.waiting": "Der Kolben wartet auf Essenzen …",
+  "board.distill.merged": "Verschmolzen",
+
+  "board.supply.title": "Vorrat",
+  "board.storage.title": "Lager",
+  "board.storage.empty": "Noch keine Destillate",
+
+  "board.taint.title": "Taint",
+  "board.taint.essence": "Essenzbrett",
+  "board.taint.distill": "Destillation",
+  "board.taint.rune": "Runen",
+  "board.taint.total": "Gesamt",
+
+  "board.tier": "Stufe {tier}",
+
+  "board.essenceName.earth": "Erde",
+  "board.essenceName.water": "Wasser",
+  "board.essenceName.fire": "Feuer",
+  "board.essenceName.aether": "Äther",
+  "board.essenceName.void": "Riss",
+  "board.essenceName.cyan": "Cyan",
+  "board.essenceName.yellow": "Gelb",
+  "board.essenceName.pink": "Pink",
+  "board.essenceName.slag": "Schlacke"
+}

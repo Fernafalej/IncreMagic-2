@@ -11,6 +11,7 @@ import { orderQueue } from '../golems/OrderSystem.js';
 import { harvestAreaManager } from '../world/HarvestArea.js';
 import { researchTree } from '../research/index.js';
 import { scribeList } from '../golems/ScribeList.js';
+import { boardState } from '../board/index.js';
 
 const SAVE_KEY = 'incremagic_save';
 const SAVE_VERSION = '0.2.1';
@@ -24,6 +25,8 @@ export interface SaveData {
     harvestAreas: any;
     research: string;
     scribeTargets?: any;
+    /** Werkstatt: Essenz-Vorrat, Essenzbrett, Destillation, Board-Taint */
+    board?: any;
 }
 
 class SaveManagerImpl {
@@ -40,6 +43,7 @@ class SaveManagerImpl {
             harvestAreas: harvestAreaManager.serialize(),
             research: researchTree.save(),
             scribeTargets: scribeList.serialize(),
+            board: boardState.serialize(),
         };
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -93,6 +97,9 @@ class SaveManagerImpl {
 
             // ScribeList
             scribeList.deserialize(data.scribeTargets ?? {});
+
+            // Werkstatt (Board) — fehlt in alten Saves → Startzustand
+            boardState.deserialize(data.board);
 
             console.log(`[SaveManager] Geladen. Timestamp: ${new Date(data.timestamp).toLocaleString()}`);
             return true;
@@ -151,6 +158,7 @@ class SaveManagerImpl {
      */
     reset(): void {
         scribeList.reset();
+        boardState.reset();
         localStorage.clear();
         console.log('[SaveManager] Hard Reset. Seite wird neu geladen...');
         location.reload();

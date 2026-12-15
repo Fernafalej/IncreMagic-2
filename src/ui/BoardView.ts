@@ -1,0 +1,381 @@
+/**
+ * BoardView — Werkstatt-Ansicht (BOARD_SPEC §8).
+ *
+ * Oben: links Essenzbrett, rechts Destillation. Darunter: Vorrat, Lager, Taint.
+ * Liest ausschließlich die öffentliche Board-Schnittstelle (src/board/index.ts) und
+ * aktualisiert sich über boardState.onChange(). Alle Texte über t().
+ */
+import {
+    boardState, essenceBoard, distillBoard, essenceStore, taint, formulas,
+    collectibleEssences, isStone, isSlag, VOID_ID,
+    type ChainResult, type DistillCell, type MoveResult,
+} from '../board/index.js';
+import { t, onLanguageChange } from '../i18n/index.js';
+import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
+
+const CELL_ICON_SIZE = 38;
+const LIST_ICON_SIZE = 22;
+const FEEDBACK_MS = 2600;
+
+interface CellButton {
+    btn: HTMLButtonElement;
+    key: string;
+}
+
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function fmtAmount(n: number): string {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+function fmtTaint(n: number): string {
+    return n.toFixed(2);
+}
+
+function essenceName(id: string): string {
+    return t(`board.essenceName.${id}`);
+}
+
+export class BoardView {
+    // Essenzbrett
+    private essenceTitle = h('div', 'board-section-title');
+    private essenceHint = h('div', 'board-hint');
+    private essenceGrid = h('div', 'board-grid board-grid--essence');
+    private essenceCells: CellButton[] = [];
+    private essenceStatus = h('div', 'board-status');
+    private reshuffleBtn = h('button', 'board-btn');
+    private reshuffleHint = h('span', 'board-btn-hint');
+
+    // Destillation
+    private distillTitle = h('div', 'board-section-title');
+    private distillHint = h('div', 'board-hint');
+    private distillGrid = h('div', 'board-grid board-grid--distill');
+    private distillCells: CellButton[] = [];
+    private distillStatus = h('div', 'board-status');
+    private storeBtn = h('button', 'board-btn');
+    private storeHint = h('span', 'board-btn-hint');
+    private flushBtn = h('button', 'board-btn board-btn--taint');
+    private flushHint = h('span', 'board-btn-hint');
+
+    // Unten
+    private supplyTitle = h('div', 'board-section-title');
+    private supplyList = h('div', 'board-list');
+    private storageTitle = h('div', 'board-section-title');
+    private storageList = h('div', 'board-list');
+    private taintTitle = h('div', 'board-section-title');
+    private taintList = h('div', 'board-list');
+
+    private essenceFeedback: { text: string; kind: string } | null = null;
+    private distillFeedback: { text: string; kind: string } | null = null;
+    private essenceFeedbackTimer = 0;
+    private distillFeedbackTimer = 0;
+
+    constructor(private container: HTMLElement) {
+        this.build();
+        boardState.onChange(() => this.update());
+        onLanguageChange(() => {
+            this.applyLabels();
+            this.update();
+        });
+        this.applyLabels();
+        this.update();
+    }
+
+    // ── Aufbau ──────────────────────────────────────────────────────
+
+    private build(): void {
+        this.container.innerHTML = '';
+        this.container.classList.add('board-view');
+
+        const top = h('div', 'board-row board-row--top');
+
+        const essence = h('section', 'board-panel board-panel--essence');
+        const essenceActions = h('div', 'board-actions');
+        this.reshuffleBtn.type = 'button';
+        this.reshuffleBtn.addEventListener('click', () => {
+            essenceBoard.reshuffle();
+            this.setEssenceFeedback(null);
+        });
+        essenceActions.append(this.reshuffleBtn, this.reshuffleHint);
+        essence.append(this.essenceTitle, this.essenceHint, this.essenceGrid, this.essenceStatus, essenceActions);
+
+        const distill = h('section', 'board-panel board-panel--distill');
+        const distillActions = h('div', 'board-actions');
+        this.storeBtn.type = 'button';
+        this.storeBtn.addEventListener('click', () => {
+            const sel = distillBoard.getSelected();
+            if (sel) distillBoard.store(sel.r, sel.c);
+        });
+        this.flushBtn.type = 'button';
+        this.flushBtn.addEventListener('click', () => {
+            distillBoard.flush();
+            this.setDistillFeedback(null);
+        });
+        const storeGroup = h('div', 'board-action-group');
+        storeGroup.append(this.storeBtn, this.storeHint);
+        const flushGroup = h('div', 'board-action-group');
+        flushGroup.append(this.flushBtn, this.flushHint);
+        distillActions.append(storeGroup, flushGroup);
+        distill.append(this.distillTitle, this.distillHint, this.distillGrid, this.distillStatus, distillActions);
+
+        top.append(essence, distill);
+
+        const bottom = h('div', 'board-row board-row--bottom');
+        const supply = h('section', 'board-panel board-panel--small');
+        supply.append(this.supplyTitle, this.supplyList);
+        const storage = h('section', 'board-panel board-panel--small');
+        storage.append(this.storageTitle, this.storageList);
+        const taintPanel = h('section', 'board-panel board-panel--small');
+        taintPanel.append(this.taintTitle, this.taintList);
+        bottom.append(supply, storage, taintPanel);
+
+        this.container.append(top, bottom);
+    }
+
+    private applyLabels(): void {
+        this.essenceTitle.textContent = t('board.essence.title');
+        this.essenceHint.textContent = t('board.essence.hint', { n: formulas.chainLength() });
+        this.reshuffleBtn.textContent = t('board.essence.reshuffle');
+        this.distillTitle.textContent = t('board.distill.title');
+        this.distillHint.textContent = t('board.distill.hint', { n: formulas.mergeCount() });
+        this.storeBtn.textContent = t('board.distill.store');
+        this.flushBtn.textContent = t('board.distill.flush');
+        this.supplyTitle.textContent = t('board.supply.title');
+        this.storageTitle.textContent = t('board.storage.title');
+        this.taintTitle.textContent = t('board.taint.title');
+    }
+
+    // ── Aktualisieren ───────────────────────────────────────────────
+
+    private update(): void {
+        this.applyLabels(); // Hinweise enthalten Parameter (änderbar per Upgrade)
+        this.updateEssenceBoard();
+        this.updateDistillBoard();
+        this.updateSupply();
+        this.updateStorage();
+        this.updateTaint();
+    }
+
+    private ensureCells(grid: HTMLElement, cells: CellButton[], n: number, onClick: (r: number, c: number) => void,
+        onDbl?: (r: number, c: number) => void): void {
+        if (cells.length === n * n) return;
+        grid.innerHTML = '';
+        cells.length = 0;
+        grid.style.gridTemplateColumns = `repeat(${n}, var(--board-cell))`;
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                const btn = h('button', 'board-cell');
+                btn.type = 'button';
+                btn.addEventListener('click', () => onClick(r, c));
+                if (onDbl) btn.addEventListener('dblclick', () => onDbl(r, c));
+                grid.appendChild(btn);
+                cells.push({ btn, key: '\u0000' });
+            }
+        }
+    }
+
+    private updateEssenceBoard(): void {
+        const grid = essenceBoard.getGrid();
+        const n = grid.length;
+        this.ensureCells(this.essenceGrid, this.essenceCells, n, (r, c) => this.onEssenceClick(r, c));
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                const cell = this.essenceCells[r * n + c];
+                const id = grid[r][c];
+                if (cell.key !== id) {
+                    cell.key = id;
+                    cell.btn.replaceChildren(renderEssenceIcon(id, undefined, CELL_ICON_SIZE));
+                    cell.btn.title = essenceName(id);
+                }
+                cell.btn.classList.toggle('board-cell--selected', essenceBoard.isSelected(r, c));
+                cell.btn.classList.toggle('board-cell--void', id === VOID_ID);
+            }
+        }
+
+        const voidCells = grid.flat().filter(e => e === VOID_ID).length;
+        const validChains = essenceBoard.countValidChains();
+        const cost = formulas.essenceResetTaint({ cells: n * n, voidCells, validChainsLeft: validChains });
+        this.reshuffleHint.textContent = t('board.essence.reshuffleHint', { amount: fmtTaint(cost) });
+
+        if (this.essenceFeedback) {
+            this.setStatus(this.essenceStatus, this.essenceFeedback.text, this.essenceFeedback.kind);
+        } else if (validChains === 0) {
+            this.setStatus(this.essenceStatus, t('board.essence.noChain'), 'warn');
+        } else {
+            this.setStatus(this.essenceStatus, '', '');
+        }
+    }
+
+    private updateDistillBoard(): void {
+        const grid = distillBoard.getGrid();
+        const n = grid.length;
+        const sel = distillBoard.getSelected();
+        const minTier = formulas.minStoreTier();
+        this.ensureCells(this.distillGrid, this.distillCells, n,
+            (r, c) => this.onDistillClick(r, c),
+            (r, c) => this.onDistillStore(r, c));
+
+        let wastedValue = 0;
+        let slagCells = 0;
+        let empty = 0;
+        for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+                const cell = this.distillCells[r * n + c];
+                const data: DistillCell = grid[r][c];
+                const key = isStone(data) ? `${data.essence}:${data.tier}` : isSlag(data) ? SLAG_ID : '';
+                if (cell.key !== key) {
+                    cell.key = key;
+                    if (isStone(data)) {
+                        cell.btn.replaceChildren(renderEssenceIcon(data.essence, data.tier, CELL_ICON_SIZE));
+                        cell.btn.title = `${essenceName(data.essence)} · ${t('board.tier', { tier: data.tier })}`;
+                    } else if (isSlag(data)) {
+                        cell.btn.replaceChildren(renderEssenceIcon(SLAG_ID, undefined, CELL_ICON_SIZE));
+                        cell.btn.title = essenceName(SLAG_ID);
+                    } else {
+                        cell.btn.replaceChildren();
+                        cell.btn.title = '';
+                    }
+                }
+                if (isStone(data)) wastedValue += formulas.tierValue(data.tier);
+                else if (isSlag(data)) slagCells++;
+                else empty++;
+                cell.btn.classList.toggle('board-cell--selected', !!sel && sel.r === r && sel.c === c);
+                cell.btn.classList.toggle('board-cell--empty', data === null);
+                cell.btn.classList.toggle('board-cell--storable', isStone(data) && data.tier >= minTier);
+            }
+        }
+
+        const selCell = sel ? grid[sel.r][sel.c] : null;
+        this.storeBtn.disabled = !(isStone(selCell) && selCell.tier >= minTier);
+        this.storeHint.textContent = t('board.distill.storeHint', { tier: minTier });
+        const cost = formulas.distillFlushTaint({ wastedValue, slagCells });
+        this.flushHint.textContent = t('board.distill.flushHint', { amount: fmtTaint(cost) });
+        this.flushBtn.disabled = empty === n * n;
+
+        if (this.distillFeedback) {
+            this.setStatus(this.distillStatus, this.distillFeedback.text, this.distillFeedback.kind);
+        } else if (empty === n * n) {
+            this.setStatus(this.distillStatus, t('board.distill.waiting'), 'muted');
+        } else if (!distillBoard.hasPossibleMerge()) {
+            this.setStatus(this.distillStatus, t('board.distill.noMerge'), 'warn');
+        } else {
+            this.setStatus(this.distillStatus, '', '');
+        }
+    }
+
+    private updateSupply(): void {
+        const rows = collectibleEssences().map(def => {
+            const row = h('div', 'board-list-row');
+            row.title = essenceName(def.id);
+            row.append(
+                renderEssenceIcon(def.id, undefined, LIST_ICON_SIZE),
+                h('span', 'board-list-name', essenceName(def.id)),
+                h('span', 'board-list-value', fmtAmount(essenceStore.get(def.id))),
+            );
+            return row;
+        });
+        this.supplyList.replaceChildren(...rows);
+    }
+
+    private updateStorage(): void {
+        const items = essenceStore.distillates.all();
+        if (items.length === 0) {
+            this.storageList.replaceChildren(h('div', 'board-empty', t('board.storage.empty')));
+            return;
+        }
+        const rows = items.map(d => {
+            const row = h('div', 'board-list-row');
+            row.title = `${essenceName(d.id)} · ${t('board.tier', { tier: d.tier })}`;
+            row.append(
+                renderEssenceIcon(d.id, d.tier, LIST_ICON_SIZE + 6),
+                h('span', 'board-list-name', `${essenceName(d.id)} · ${t('board.tier', { tier: d.tier })}`),
+                h('span', 'board-list-value', `×${d.count}`),
+            );
+            return row;
+        });
+        this.storageList.replaceChildren(...rows);
+    }
+
+    private updateTaint(): void {
+        const entries: [string, number, string][] = [
+            ['board.taint.essence', taint.essence, ''],
+            ['board.taint.distill', taint.distill, ''],
+            ['board.taint.rune', taint.rune, ''],
+            ['board.taint.total', taint.total, 'board-list-row--total'],
+        ];
+        const rows = entries.map(([key, value, extra]) => {
+            const row = h('div', `board-list-row board-list-row--taint ${extra}`.trim());
+            row.append(h('span', 'board-list-name', t(key)), h('span', 'board-list-value', fmtTaint(value)));
+            return row;
+        });
+        this.taintList.replaceChildren(...rows);
+    }
+
+    private setStatus(el: HTMLElement, text: string, kind: string): void {
+        if (el.textContent !== text) el.textContent = text;
+        el.className = `board-status${kind ? ` board-status--${kind}` : ''}`;
+    }
+
+    // ── Aktionen ────────────────────────────────────────────────────
+
+    private onEssenceClick(r: number, c: number): void {
+        const result = essenceBoard.click(r, c);
+        if (result) this.showChainResult(result);
+    }
+
+    private showChainResult(result: ChainResult): void {
+        if (!result.valid) {
+            this.setEssenceFeedback({ text: t('board.essence.chainInvalid'), kind: 'bad' });
+            this.essenceGrid.classList.remove('board-grid--shake');
+            void this.essenceGrid.offsetWidth; // Animation neu starten
+            this.essenceGrid.classList.add('board-grid--shake');
+            return;
+        }
+        const parts = Object.entries(result.yields).map(([id, n]) => `+${fmtAmount(n)} ${essenceName(id)}`);
+        if (result.cleansedVoid.length > 0) parts.push(t('board.essence.cleansed'));
+        const text = parts.length > 0 ? `${t('board.essence.chainValid')}: ${parts.join(', ')}` : t('board.essence.chainValid');
+        this.setEssenceFeedback({ text, kind: 'good' });
+    }
+
+    private onDistillClick(r: number, c: number): void {
+        const result: MoveResult = distillBoard.select(r, c);
+        if (result.kind === 'swapped' && result.merges.length > 0) {
+            const parts = result.merges.map(m =>
+                `${essenceName(m.essence)} ${t('board.tier', { tier: m.fromTier + 1 })}${m.produced > 1 ? ` ×${m.produced}` : ''}`);
+            this.setDistillFeedback({ text: `${t('board.distill.merged')}: ${parts.join(', ')}`, kind: 'good' });
+        }
+    }
+
+    private onDistillStore(r: number, c: number): void {
+        distillBoard.store(r, c);
+    }
+
+    private setEssenceFeedback(fb: { text: string; kind: string } | null): void {
+        this.essenceFeedback = fb;
+        window.clearTimeout(this.essenceFeedbackTimer);
+        if (fb) {
+            this.essenceFeedbackTimer = window.setTimeout(() => {
+                this.essenceFeedback = null;
+                this.update();
+            }, FEEDBACK_MS);
+        }
+        this.update();
+    }
+
+    private setDistillFeedback(fb: { text: string; kind: string } | null): void {
+        this.distillFeedback = fb;
+        window.clearTimeout(this.distillFeedbackTimer);
+        if (fb) {
+            this.distillFeedbackTimer = window.setTimeout(() => {
+                this.distillFeedback = null;
+                this.update();
+            }, FEEDBACK_MS);
+        }
+        this.update();
+    }
+}
