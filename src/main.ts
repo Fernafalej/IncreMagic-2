@@ -44,15 +44,17 @@ if (hasSave) {
         }
     }
 } else {
-    // --- Start-Setup: 1 Golem pro Ressource (kein Ritual nötig) ---
-    // MASTER §2.1: "Spieler beginnt mit ~5 Golems (vorgegeben, kein leerer Start)"
-    // Je 1 Sammler-Golem für Erde, Wasser und Holz
+    // Bestätigt (Dennis, 2026-12-20, I-05): keine Start-Golems mehr — Golems gibt es erst nach „Golemkunst“.
+    // Der alte Start (je 1 Sammler für Erde/Wasser/Holz) bleibt als Funktion für den alten Welt-Tab erhalten.
+    void startLegacyWorldGolems;
+}
+
+/** Alter Spielstart (Welt-Tab mit HarvestArea): je 1 Sammler-Golem für Erde, Wasser, Holz. Derzeit ungenutzt. */
+function startLegacyWorldGolems(): void {
     golemManager.addToPool('earth-gatherer', '', 1);
     golemManager.assignPool('earth-gatherer', createOrder('HARVEST', 'earth', 0, 5));
-
     golemManager.addToPool('water-gatherer', '', 1);
     golemManager.assignPool('water-gatherer', createOrder('HARVEST', 'water', 0, 5));
-
     golemManager.addToPool('wood-gatherer', '', 1);
     golemManager.assignPool('wood-gatherer', createOrder('HARVEST', 'wood', 0, 5));
 }
@@ -156,7 +158,9 @@ if (workshopView && worldView && researchView && golemView && ringView && tabBar
         { id: 'world', labelKey: 'ui.tab.world', views: [worldView] },
     ], 'workshop');
     // ANNAHME(I-03): Golem-Tab erst nach „Golemkunst“, Ringwelt-Tab erst nach „Pforte“ sichtbar.
-    // ANNAHME(I-05): Der alte Welt-Tab (bisheriges Golem-UI mit HarvestArea) bleibt vorerst unverändert sichtbar.
+    // Bestätigt (Dennis, 2026-12-20, I-05): alter Welt-Tab (Golem-UI mit HarvestArea) ausgeblendet.
+    // Code und Tab bleiben definiert; zum Wiederherstellen diese Zeile entfernen.
+    tabBar.setVisible('world', false);
     const updateTabs = (): void => {
         tabBar.setVisible('golems', workshopResearch.hasFlag('golems'));
         tabBar.setVisible('ring', workshopResearch.hasFlag('gate'));

@@ -726,6 +726,14 @@
       }
 
       /* ===== Save-Panel — unten in linker Spalte ===== */
+      #save-dock {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        width: 190px;
+        z-index: 20;
+      }
+
       #save-panel-container {
         flex: 0 0 auto;
       }
@@ -1126,7 +1134,6 @@
       <div id="left-column">
         <div id="hud-container"></div>
         <div id="scribe-list-container"></div>
-        <div id="save-panel-container"></div>
       </div>
 
       <!-- Rechte Spalte: GolemPanel + OrderQueue -->
@@ -1149,6 +1156,9 @@
     <div id="research-view"></div>
     <div id="golems-view"></div>
     <div id="ring-view"></div>
+
+    <!-- Spielstand (Export/Import/Reset) — außerhalb der Tabs, immer erreichbar -->
+    <div id="save-dock"><div id="save-panel-container"></div></div>
 
     <!-- Debug-Info unten Mitte (klein) -->
     <div id="debug">Initialisiere...</div>

@@ -5,5 +5,5 @@
 - **I-02** — Offline läuft alles wie online weiter (Ringwelt, Werkstatt-Golems mit Obergrenze, Reinigung, Ruhiges Mischen), bis 48 h. *Wo:* src/core/Phase2Wiring.ts, OfflineCalc.ts. *Alternative:* Werkstatt-Golems offline gar nicht oder gedrosselt.
 - **I-03** — Tabs: Werkstatt | Forschung | Golems (erst nach „Golemkunst“) | Ringwelt (erst nach „Pforte“) | Welt. *Wo:* src/main.ts. *Alternative:* alles in einer Werkstatt-Seite.
 - **I-04** — Die Runenschmiede steht im Werkstatt-Tab unter Vorrat/Lager (zum Scrollen), nicht in einem eigenen Tab. *Wo:* src/main.ts. *Alternative:* eigener Tab „Runen“.
-- **I-05** — Der alte Welt-Tab (Golems mit HarvestArea, 3 Start-Golems) bleibt vorerst unverändert sichtbar, obwohl das Konzept Golems erst nach „Golemkunst“ vorsieht. *Wo:* src/main.ts. *Alternative:* alten Welt-Tab ausblenden oder durch die Ringwelt ersetzen.
+- **I-05** — ✅ *Bestätigt (Dennis, 2026-12-20): alter Welt-Tab ausgeblendet.* Umsetzung: Tab ausgeblendet, keine 3 Start-Golems mehr bei neuem Spiel, Spielstand-Panel (Export/Import/Reset) unten links außerhalb der Tabs. *Wo:* src/main.ts, index.html.
 - **I-06** — Ringwelt-Wachstum hängt am bestehenden WorldMana-Faktor (`M *= worldManaFactor`, wie im Konzept vorgeschlagen). *Wo:* src/core/Phase2Wiring.ts. *Alternative:* eigener Magie-Haushalt der Ringwelt.

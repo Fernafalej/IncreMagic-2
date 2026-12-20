@@ -28,7 +28,7 @@
 - [x] Erste Forschungen mit Runen (nutzen `setModifier`), Taint-Erkenntnis I–III
 - [x] Golemkunst → Werkstatt-Golems; Pforte → Ringwelt (Phase 2 Grundgerüst)
 - [ ] Dennis bestätigt `ANNAHMEN.md`
-- [ ] Alten Welt-Tab/HarvestArea durch Ringwelt ersetzen (nach Bestätigung I-05)
+- [x] Alten Welt-Tab ausgeblendet (I-05 bestätigt); HarvestArea-Code bleibt vorerst
 
 ---
 
