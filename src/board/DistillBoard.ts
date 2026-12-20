@@ -43,6 +43,8 @@ export interface MergeInfo {
     produced: number;
     /** Positionen der neuen Steine. */
     created: Pos[];
+    /** Alle Felder der verschmolzenen Gruppe (für die Animation: von hier fliegen die Steine zusammen). */
+    group: Pos[];
 }
 
 export interface MoveResult {
@@ -58,6 +60,9 @@ export interface DistillBoardSave {
     next?: DistillCell;
 }
 
+/** Höchstens so viele Merges merkt sich das Brett für die Darstellung (falls die UI sie nicht abholt). */
+const MERGE_LOG_MAX = 50;
+
 const DIRS: Pos[] = [{ r: -1, c: 0 }, { r: 1, c: 0 }, { r: 0, c: -1 }, { r: 0, c: 1 }];
 
 export function isStone(cell: DistillCell): cell is Stone {
@@ -72,6 +77,8 @@ class DistillBoardImpl {
     private grid: DistillCell[][] = [];
     private selected: Pos | null = null;
     private next: DistillCell = null;
+    /** Merges seit dem letzten Abholen (Spielerzug UND automatische Kaskaden) — nur für die Darstellung. */
+    private mergeLog: MergeInfo[] = [];
     private busy = false;
     private listeners = new Set<() => void>();
 
@@ -116,6 +123,13 @@ class DistillBoardImpl {
     /** Platzier-Modus: nächster Stein (Vorschau) oder null, wenn der Vorrat leer ist. */
     getNext(): DistillCell {
         return this.next ? { ...this.next } : null;
+    }
+
+    /** Gibt die Merges seit dem letzten Aufruf zurück (in Reihenfolge) und leert die Liste. */
+    takeMergeLog(): MergeInfo[] {
+        const out = this.mergeLog;
+        this.mergeLog = [];
+        return out;
     }
 
     getSelected(): Pos | null {
@@ -260,6 +274,7 @@ class DistillBoardImpl {
     deserialize(data: Partial<DistillBoardSave> | undefined): void {
         this.grid = [];
         this.selected = null;
+        this.mergeLog = [];
         this.next = sanitizeCell(data?.next);
         if (Array.isArray(data?.grid)) {
             this.grid = data.grid.map(row => (Array.isArray(row) ? row.map(sanitizeCell) : []));
@@ -296,6 +311,8 @@ class DistillBoardImpl {
             if (group) {
                 const info = this.mergeGroup(group, focus);
                 merges.push(info);
+                this.mergeLog.push(info);
+                if (this.mergeLog.length > MERGE_LOG_MAX) this.mergeLog.shift();
                 focus = info.created;
                 continue;
             }
@@ -379,7 +396,7 @@ class DistillBoardImpl {
             this.selected = null;
         }
         this.cleanseSlagAround(group);
-        return { essence: first.essence, fromTier: first.tier, groupSize: group.length, produced, created };
+        return { essence: first.essence, fromTier: first.tier, groupSize: group.length, produced, created, group: [...group] };
     }
 
     /** Alle Gruppen gleicher Essenz + Stufe; jede Gruppe zeilenweise sortiert, Gruppen nach erstem Feld. */

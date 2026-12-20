@@ -10,6 +10,7 @@
  *  distillBoardSize()        = round(distill.size)                      (5)
  *  chainLength()             = round(essence.chainLength)               (3)
  *  chainLengthMax()          = chainLength + max(0, round(essence.chainLengthExtra))   (3; „Lange Ketten“ → 4)
+ *  calmStreakFactor(n)       = 1 + min(n, essence.calmStreakMax) · essence.calmStreakBonus   (n = 10 → 1.2)
  *  chainYieldFactor(len)     = 1 + max(0, len − chainLength) · essence.longChainBonus  (Länge 4 → 1.5)
  *  freeReshuffleEnabled()    = essence.freeReshuffle ≥ 1                (nein; „Ruhiges Mischen“ → ja)
  *  freeReshuffleCooldown()   = max(0, essence.freeReshuffleCooldown)    (300 s)
@@ -159,6 +160,12 @@ export function yieldFor(essenceId: string): number {
 export function spawnWeight(essenceId: string): number {
     const key = `essence.weight.${essenceId}`;
     return isParamKey(key) ? Math.max(0, param(key)) : 0;
+}
+
+/** Ruhe-Bonus: Ertragsfaktor nach n gültigen Ketten ohne Neu-Mischen. */
+export function calmStreakFactor(streak: number): number {
+    const n = Math.max(0, Math.min(streak, param('essence.calmStreakMax')));
+    return 1 + n * param('essence.calmStreakBonus');
 }
 
 /** Gemeinsame Sättigungsform für Taint-Wirkungen: 0 bei T=0, nähert sich pMax. */

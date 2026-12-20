@@ -54,6 +54,7 @@ Neue Farben = neuer Eintrag + Gewicht in `BALANCE`. Sammelregeln für Mischfarbe
 - Ertrag pro Feld: `yieldFor(essenceId)` (Formel; Start: 1 für Farben, `param('essence.aetherYield')`=1 für Äther (ANNAHME I-07)).
 - Neu würfeln: `rollCell()` — `void` mit Wahrscheinlichkeit `blackChance(taint.essence)`, sonst gewichtet nach `essence.weight.*`.
 - Kette aus nur Äther (Joker): löst bis zu `param('essence.aetherCleansVoid')` (1) benachbarte `void`-Felder auf (werden neu gewürfelt).
+- **Ruhe-Bonus** (ANNAHME I-11): jede gültige Kette seit dem letzten Neu-Mischen erhöht den Ertrag der nächsten (`calmStreakFactor(n)`), `getCalmStreak()`, im Save als `calmStreak`; Neu mischen setzt zurück.
 - **Neu mischen** (`reshuffle()`): ganzes Brett neu würfeln → `taint.add('essence', essenceResetTaint(ctx))`.
   `ctx = { cells, voidCells, validChainsLeft }`. Start-Formel: `resetBase` (1) + `resetPerValidChain` (0) · validChainsLeft.
   **Kostenlos** (Forschung „Ruhiges Mischen“, `essence.freeReshuffle` ≥ 1): ist die Ladung bereit, kostet Neu mischen 0 Taint

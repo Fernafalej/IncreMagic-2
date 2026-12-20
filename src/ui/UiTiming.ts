@@ -11,6 +11,10 @@ export const UI_TIMING = {
     dropStaggerMax: 12,
     /** Dauer: Verschmelzen (neuer Stein höherer Stufe leuchtet auf) (ms). */
     mergeMs: 650,
-    /** Verzögerung, bevor nach einem Verschmelzen nachgefüllt wird (ms) — Merge zuerst, dann Nachfüllen. */
+    /** Flug der verschmelzenden Steine zum Zielfeld (ms). */
+    mergeFlyMs: 420,
+    /** Abstand zwischen zwei Merges einer Kaskade (ms) — jede Stufe einzeln sichtbar. */
+    mergeStepMs: 700,
+    /** Verzögerung nach dem letzten Merge, bevor nachgefüllt wird (ms). */
     refillAfterMergeMs: 380,
 };

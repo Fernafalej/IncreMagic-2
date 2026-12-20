@@ -14,7 +14,7 @@
  */
 import { VOID_ID, isJoker, spawnableEssences } from './Essences.js';
 import {
-    aetherCleansVoidCount, blackChance, boardRandom, chainLength, chainLengthMax, chainYieldFactor,
+    aetherCleansVoidCount, blackChance, boardRandom, chainLength, chainLengthMax, calmStreakFactor, chainYieldFactor,
     essenceBoardSize, essenceResetTaint, freeReshuffleCooldown, freeReshuffleEnabled, pickWeighted,
     spawnWeight, yieldFor,
 } from './BoardFormulas.js';
@@ -34,12 +34,16 @@ export interface ChainResult {
     yields: Record<string, number>;
     /** Durch reine Joker-Kette aufgelöste Schwarz-Felder. */
     cleansedVoid: Pos[];
+    /** Ruhe-Bonus-Faktor, mit dem diese Kette gewertet wurde (1 = kein Bonus). */
+    streakFactor: number;
 }
 
 export interface EssenceBoardSave {
     grid: string[][];
     /** Sekunden bis das kostenlose Neu-Mischen wieder bereit ist (fehlt in alten Spielständen → 0 = bereit). */
     freeReshuffleTimer?: number;
+    /** Gültige Ketten seit dem letzten Neu-Mischen (Ruhe-Bonus). */
+    calmStreak?: number;
 }
 
 const DIRS: Pos[] = [{ r: -1, c: 0 }, { r: 1, c: 0 }, { r: 0, c: -1 }, { r: 0, c: 1 }];
@@ -69,6 +73,7 @@ class EssenceBoardImpl {
     /** Restzeit (s) bis zum nächsten kostenlosen Neu-Mischen; 0 = bereit. */
     // ANNAHME(F-14): Direkt nach dem Erforschen (und in alten Spielständen) ist das kostenlose Neu-Mischen sofort bereit.
     private freeTimer = 0;
+    private calmStreak = 0;
     private listeners = new Set<() => void>();
 
     onChange(cb: () => void): () => void {
@@ -199,10 +204,12 @@ class EssenceBoardImpl {
     /** Wertet eine Kette aus: gültig → Ertrag + neu würfeln. Ruft emit() NICHT auf. */
     private resolveChain(cells: Pos[]): ChainResult {
         const essences = cells.map(p => this.grid[p.r][p.c]);
-        const result: ChainResult = { valid: isValidChain(essences), cells, essences, yields: {}, cleansedVoid: [] };
+        const result: ChainResult = { valid: isValidChain(essences), cells, essences, yields: {}, cleansedVoid: [], streakFactor: 1 };
 
         if (result.valid) {
-            const factor = chainYieldFactor(cells.length);
+            result.streakFactor = calmStreakFactor(this.calmStreak);
+            this.calmStreak++;
+            const factor = chainYieldFactor(cells.length) * result.streakFactor;
             for (const e of essences) {
                 const y = yieldFor(e) * factor;
                 if (y > 0) result.yields[e] = (result.yields[e] ?? 0) + y;
@@ -237,8 +244,14 @@ class EssenceBoardImpl {
         }
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) this.grid[r][c] = rollCell();
         this.selection = [];
+        this.calmStreak = 0; // ANNAHME(I-11): jedes Neu-Mischen (auch das kostenlose) beendet die Ruhe-Serie
         this.emit();
         return amount;
+    }
+
+    /** Gültige Ketten seit dem letzten Neu-Mischen (auch von Golems gespielte). */
+    getCalmStreak(): number {
+        return this.calmStreak;
     }
 
     /** Ist das nächste Neu-Mischen kostenlos (freigeschaltet und Abklingzeit abgelaufen)? */
@@ -322,7 +335,7 @@ class EssenceBoardImpl {
     }
 
     serialize(): EssenceBoardSave {
-        return { grid: this.grid.map(row => [...row]), freeReshuffleTimer: this.freeTimer };
+        return { grid: this.grid.map(row => [...row]), freeReshuffleTimer: this.freeTimer, calmStreak: this.calmStreak };
     }
 
     /** Lädt ein Brett. Unbekannte Werte werden neu gewürfelt; Größe wird an param angepasst. */
@@ -331,6 +344,8 @@ class EssenceBoardImpl {
         this.selection = [];
         const timer = data?.freeReshuffleTimer;
         this.freeTimer = typeof timer === 'number' && Number.isFinite(timer) && timer > 0 ? timer : 0;
+        const streak = data?.calmStreak;
+        this.calmStreak = typeof streak === 'number' && Number.isFinite(streak) && streak > 0 ? Math.floor(streak) : 0;
         if (Array.isArray(data?.grid)) {
             this.grid = data.grid.map(row => (Array.isArray(row) ? row.map(e => (typeof e === 'string' ? e : rollCell())) : []));
         }

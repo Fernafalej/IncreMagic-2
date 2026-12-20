@@ -51,5 +51,6 @@
   "board.essenceName.slag": "Schlacke",
   "board.distill.hintPlace": "Tippe ein freies Feld an, um den nächsten Stein dorthin zu legen. {n} gleiche nebeneinander verschmelzen genau dort – so baust du Schlangen. Stein antippen wählt ihn fürs Lager.",
   "board.distill.next": "Nächster Stein",
-  "board.distill.noSpace": "Kein freies Feld mehr – Steine ins Lager nehmen oder Kolben leeren?"
+  "board.distill.noSpace": "Kein freies Feld mehr – Steine ins Lager nehmen oder Kolben leeren?",
+  "board.essence.streak": "Ruhe-Serie: {n} Ketten ohne Neu-Mischen · nächste Kette +{bonus} %"
 }

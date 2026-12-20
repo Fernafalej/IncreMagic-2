@@ -28,7 +28,11 @@ const BOARD_DEFAULTS = {
     // (distill.allowAether = 0), er ist Reserve für spätere Verwendung. Alternative wie im ersten IncreMagic:
     // Äther gibt nichts selbst, erhöht aber den Ertrag der anderen Felder der Kette.
     'essence.aetherYield': 1,            // Ertrag pro Äther-Feld (Joker) einer gültigen Kette
-    'essence.aetherCleansVoid': 1,       // Reine Äther-Kette: so viele benachbarte Schwarz-Felder werden aufgelöst
+    'essence.aetherCleansVoid': 1,
+    // ANNAHME(I-11): Ruhe-Bonus — jede gültige Kette seit dem letzten Neu-Mischen erhöht den Ertrag der nächsten
+    // um diesen Anteil (0.02 = +2 % je Kette), höchstens bis calmStreakMax Ketten (25 → +50 %). Neu mischen setzt zurück.
+    'essence.calmStreakBonus': 0.02,
+    'essence.calmStreakMax': 25,       // Reine Äther-Kette: so viele benachbarte Schwarz-Felder werden aufgelöst
 
     // Lange Ketten (Forschung „Lange Ketten“ erhöht chainLengthExtra)
     'essence.chainLengthExtra': 0,       // so viele Felder darf eine Kette über chainLength hinaus lang sein (0 = genau chainLength)

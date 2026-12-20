@@ -31,3 +31,35 @@ export function animateCell(el: HTMLElement, kind: CellAnimation, delayMs = 0): 
 export function dropDelay(i: number, baseMs = 0): number {
     return baseMs + Math.min(i, UI_TIMING.dropStaggerMax) * UI_TIMING.dropStaggerMs;
 }
+
+/** true, wenn der Nutzer reduzierte Bewegung eingestellt hat. */
+export function reducedMotion(): boolean {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Lässt eine Kopie von icon vom Feld from zum Feld to fliegen (über layer, das position: relative hat)
+ * und entfernt sie danach. Für „diese Steine verschmelzen hier“.
+ */
+export function flyGhost(layer: HTMLElement, from: HTMLElement, to: HTMLElement, icon: Element, delayMs: number): void {
+    if (reducedMotion()) return;
+    const base = layer.getBoundingClientRect();
+    const a = from.getBoundingClientRect();
+    const b = to.getBoundingClientRect();
+    const ghost = document.createElement('div');
+    ghost.className = 'board-ghost';
+    ghost.style.left = `${a.left - base.left}px`;
+    ghost.style.top = `${a.top - base.top}px`;
+    ghost.style.width = `${a.width}px`;
+    ghost.style.height = `${a.height}px`;
+    ghost.appendChild(icon);
+    layer.appendChild(ghost);
+    const dx = b.left - a.left;
+    const dy = b.top - a.top;
+    const anim = ghost.animate([
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.55)`, opacity: 0.25 },
+    ], { duration: UI_TIMING.mergeFlyMs, delay: delayMs, easing: 'cubic-bezier(.5, 0, .75, .4)', fill: 'both' });
+    anim.onfinish = () => ghost.remove();
+    anim.oncancel = () => ghost.remove();
+}

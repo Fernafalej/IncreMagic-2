@@ -1006,6 +1006,31 @@
         animation: board-drop var(--anim-drop, 320ms) cubic-bezier(.3, 1.4, .5, 1) var(--anim-delay, 0ms) both;
       }
 
+      .board-grid--distill {
+        position: relative;
+      }
+
+      .board-ghost {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 5;
+        filter: drop-shadow(0 0 6px rgba(232, 200, 122, 0.8));
+      }
+
+      .board-streak {
+        text-align: center;
+        font-size: 0.72rem;
+        color: #8b6a30;
+        min-height: 1em;
+      }
+
+      .board-streak--hot {
+        color: #e8c87a;
+      }
+
       /* Brett-Animationen (Zeiten: src/ui/UiTiming.ts) */
       .board-cell--anim-drop svg {
         animation: board-drop var(--anim-drop, 320ms) cubic-bezier(.3, 1.4, .5, 1) var(--anim-delay, 0ms) both;

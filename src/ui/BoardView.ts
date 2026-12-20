@@ -15,7 +15,7 @@ import {
 import { t, onLanguageChange } from '../i18n/index.js';
 import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
 import { ChainDragInput } from './ChainDragInput.js';
-import { animateCell, dropDelay } from './CellAnimator.js';
+import { animateCell, dropDelay, flyGhost } from './CellAnimator.js';
 import { UI_TIMING } from './UiTiming.js';
 
 const CELL_ICON_SIZE = 38;
@@ -64,9 +64,8 @@ export class BoardView {
     private essenceHint = h('div', 'board-hint');
     private essenceGrid = h('div', 'board-grid board-grid--essence');
     private essenceCells: CellButton[] = [];
-    /** Felder, auf denen die letzte Aktion verschmolzen hat (für die Verschmelz-Animation). */
-    private pendingMerges = new Set<string>();
     private essenceStatus = h('div', 'board-status');
+    private essenceStreak = h('div', 'board-streak');
     private reshuffleBtn = h('button', 'board-btn');
     private reshuffleHint = h('span', 'board-btn-hint');
     private freeHint = h('span', 'board-btn-hint');
@@ -136,7 +135,7 @@ export class BoardView {
         const reshuffleGroup = h('div', 'board-action-group');
         reshuffleGroup.append(this.reshuffleBtn, this.reshuffleHint, this.freeHint);
         essenceActions.append(this.confirmBtn, reshuffleGroup);
-        essence.append(this.essenceTitle, this.essenceHint, this.essenceGrid, this.essenceStatus, essenceActions);
+        essence.append(this.essenceTitle, this.essenceHint, this.essenceGrid, this.essenceStreak, this.essenceStatus, essenceActions);
         new ChainDragInput(this.essenceGrid, {
             add: (r, c) => this.onEssenceClick(r, c),
             removeLast: () => {
@@ -268,6 +267,14 @@ export class BoardView {
             : essenceBoard.isFreeReshuffleReady() ? t('board.essence.freeReady')
                 : t('board.essence.freeIn', { time: fmtTime(essenceBoard.freeReshuffleRemaining()) }));
 
+        // Ruhe-Bonus: Ketten seit dem letzten Neu-Mischen und der Bonus der nächsten Kette
+        const streak = essenceBoard.getCalmStreak();
+        const bonus = formulas.calmStreakFactor(streak) - 1;
+        this.setHint(this.essenceStreak, streak > 0 && bonus > 0
+            ? t('board.essence.streak', { n: streak, bonus: Math.round(bonus * 100) })
+            : '');
+        this.essenceStreak.classList.toggle('board-streak--hot', bonus >= formulas.calmStreakFactor(Infinity) - 1 - 1e-9 && bonus > 0);
+
         // „Kette werten“ nur, wenn längere Ketten erlaubt sind
         this.confirmBtn.hidden = formulas.chainLengthMax() <= formulas.chainLength();
         this.confirmBtn.disabled = !essenceBoard.canConfirm();
@@ -293,7 +300,9 @@ export class BoardView {
         let wastedValue = 0;
         let slagCells = 0;
         let empty = 0;
-        // Animationen: zuerst Verschmelzen (Stufe gestiegen), danach fallen neue Steine gestaffelt nach
+        // Animationen: zuerst Verschmelzen (Steine fliegen zusammen, Ziel leuchtet), danach fallen neue Steine nach
+        const mergeLog = distillBoard.takeMergeLog();
+        const mergeTargets = new Set(mergeLog.flatMap(m => m.created.map(p => `${p.r},${p.c}`)));
         const merged: HTMLElement[] = [];
         const dropped: HTMLElement[] = [];
         for (let r = 0; r < n; r++) {
@@ -306,7 +315,7 @@ export class BoardView {
                     if (prev !== '\u0000' && key !== '') {
                         const [pe, pt] = prev.split(':');
                         const tierUp = isStone(data) && pe === data.essence && Number(pt) < data.tier;
-                        if (tierUp || this.pendingMerges.has(`${r},${c}`)) merged.push(cell.btn);
+                        if (tierUp || mergeTargets.has(`${r},${c}`)) merged.push(cell.btn);
                         else dropped.push(cell.btn);
                     }
                     cell.key = key;
@@ -330,9 +339,28 @@ export class BoardView {
             }
         }
 
-        this.pendingMerges.clear();
-        for (const btn of merged) animateCell(btn, 'merge');
-        const base = merged.length > 0 ? UI_TIMING.refillAfterMergeMs : 0;
+        // Jeder Merge einer Kaskade bekommt seinen eigenen Zeitschlitz
+        const step = UI_TIMING.mergeStepMs;
+        mergeLog.forEach((m, i) => {
+            const t0 = i * step;
+            const target = m.created[0];
+            const toBtn = target ? this.distillCells[target.r * n + target.c]?.btn : undefined;
+            if (!toBtn) return;
+            for (const p of m.group) {
+                if (m.created.some(c => c.r === p.r && c.c === p.c)) continue;
+                const fromBtn = this.distillCells[p.r * n + p.c]?.btn;
+                if (fromBtn) flyGhost(this.distillGrid, fromBtn, toBtn, renderEssenceIcon(m.essence, m.fromTier, CELL_ICON_SIZE), t0);
+            }
+            for (const c of m.created) {
+                const btn = this.distillCells[c.r * n + c.c]?.btn;
+                if (btn) animateCell(btn, 'merge', t0 + UI_TIMING.mergeFlyMs);
+            }
+        });
+        // Zielfelder ohne Log-Eintrag (z. B. Stufe gestiegen ohne Zug) trotzdem kurz aufleuchten lassen
+        for (const btn of merged) if (!btn.classList.contains('board-cell--anim-merge')) animateCell(btn, 'merge');
+        const base = mergeLog.length > 0
+            ? (mergeLog.length - 1) * step + UI_TIMING.mergeFlyMs + UI_TIMING.refillAfterMergeMs
+            : 0;
         dropped.forEach((btn, i) => animateCell(btn, 'drop', dropDelay(i, base)));
 
         const selCell = sel ? grid[sel.r][sel.c] : null;
@@ -488,7 +516,6 @@ export class BoardView {
 
     private onDistillClick(r: number, c: number): void {
         const result: MoveResult = distillBoard.select(r, c);
-        for (const m of result.merges) for (const p of m.created) this.pendingMerges.add(`${p.r},${p.c}`);
         if ((result.kind === 'swapped' || result.kind === 'placed') && result.merges.length > 0) {
             const parts = result.merges.map(m =>
                 `${essenceName(m.essence)} ${t('board.tier', { tier: m.fromTier + 1 })}${m.produced > 1 ? ` ×${m.produced}` : ''}`);

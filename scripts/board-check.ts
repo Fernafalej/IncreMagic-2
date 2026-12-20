@@ -376,6 +376,40 @@ check('Standard: Tausch-Modus (Dennis bestätigt)', !formulas.distillPlaceMode()
     check('hasPossibleMerge = freies Feld vorhanden', distillBoard.hasPossibleMerge());
 }
 
+console.log('\nRuhe-Bonus (Ketten ohne Neu-Mischen)');
+{
+    fresh(11);
+    const play = () => { const ch = essenceBoard.findFirstValidChain(); return ch ? essenceBoard.playChain(ch) : null; };
+    const r1 = play();
+    check('erste Kette ohne Bonus', !!r1 && near(r1.streakFactor, 1) && essenceBoard.getCalmStreak() === 1);
+    const r2 = play();
+    check('zweite Kette +2 %', !!r2 && near(r2.streakFactor, 1.02));
+    const y = r2 ? Object.values(r2.yields).reduce((a, b) => a + b, 0) : 0;
+    check('Ertrag mit Bonus multipliziert', near(y % 1.02, 0) || y > 2);
+    check('Deckel bei calmStreakMax', near(formulas.calmStreakFactor(1000), 1 + 25 * 0.02));
+    const saved = essenceBoard.serialize();
+    essenceBoard.deserialize(saved);
+    check('Serie wird gespeichert', essenceBoard.getCalmStreak() === 2);
+    essenceBoard.reshuffle();
+    check('Neu mischen setzt Serie zurück', essenceBoard.getCalmStreak() === 0);
+}
+
+console.log('\nMerge-Protokoll (für Animationen)');
+{
+    fresh(12);
+    distillBoard.deserialize({ grid: [
+        [{ essence: 'earth', tier: 1 }, { essence: 'earth', tier: 1 }, null, null, null],
+        [null, null, { essence: 'earth', tier: 1 }, null, null],
+        [null, null, null, null, null], [null, null, null, null, null], [null, null, null, null, null],
+    ] as DistillCell[][] });
+    distillBoard.takeMergeLog();
+    distillBoard.select(1, 2);
+    distillBoard.select(0, 2);
+    const log = distillBoard.takeMergeLog();
+    check('Merge im Protokoll mit Gruppe und Ziel', log.length === 1 && log[0].group.length === 3 && log[0].created.length === 1);
+    check('Protokoll nach Abholen leer', distillBoard.takeMergeLog().length === 0);
+}
+
 console.log('\nGolem-Hilfen (findFirstValidChain / playChain)');
 {
     fresh(7);

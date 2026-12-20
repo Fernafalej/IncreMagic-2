@@ -51,5 +51,6 @@
   "board.essenceName.slag": "Slag",
   "board.distill.hintPlace": "Tap an empty field to place the next stone there. {n} equal stones side by side merge right there – build snakes. Tap a stone to select it for storage.",
   "board.distill.next": "Next stone",
-  "board.distill.noSpace": "No free field left – store stones or empty the flask?"
+  "board.distill.noSpace": "No free field left – store stones or empty the flask?",
+  "board.essence.streak": "Calm streak: {n} chains without reshuffling · next chain +{bonus} %"
 }
