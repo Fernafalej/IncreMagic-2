@@ -15,6 +15,8 @@ import {
 import { t, onLanguageChange } from '../i18n/index.js';
 import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
 import { ChainDragInput } from './ChainDragInput.js';
+import { animateCell, dropDelay } from './CellAnimator.js';
+import { UI_TIMING } from './UiTiming.js';
 
 const CELL_ICON_SIZE = 38;
 const LIST_ICON_SIZE = 22;
@@ -62,6 +64,8 @@ export class BoardView {
     private essenceHint = h('div', 'board-hint');
     private essenceGrid = h('div', 'board-grid board-grid--essence');
     private essenceCells: CellButton[] = [];
+    /** Felder, auf denen die letzte Aktion verschmolzen hat (für die Verschmelz-Animation). */
+    private pendingMerges = new Set<string>();
     private essenceStatus = h('div', 'board-status');
     private reshuffleBtn = h('button', 'board-btn');
     private reshuffleHint = h('span', 'board-btn-hint');
@@ -281,12 +285,22 @@ export class BoardView {
         let wastedValue = 0;
         let slagCells = 0;
         let empty = 0;
+        // Animationen: zuerst Verschmelzen (Stufe gestiegen), danach fallen neue Steine gestaffelt nach
+        const merged: HTMLElement[] = [];
+        const dropped: HTMLElement[] = [];
         for (let r = 0; r < n; r++) {
             for (let c = 0; c < n; c++) {
                 const cell = this.distillCells[r * n + c];
                 const data: DistillCell = grid[r][c];
                 const key = isStone(data) ? `${data.essence}:${data.tier}` : isSlag(data) ? SLAG_ID : '';
                 if (cell.key !== key) {
+                    const prev = cell.key;
+                    if (prev !== '\u0000' && key !== '') {
+                        const [pe, pt] = prev.split(':');
+                        const tierUp = isStone(data) && pe === data.essence && Number(pt) < data.tier;
+                        if (tierUp || this.pendingMerges.has(`${r},${c}`)) merged.push(cell.btn);
+                        else dropped.push(cell.btn);
+                    }
                     cell.key = key;
                     if (isStone(data)) {
                         cell.btn.replaceChildren(renderEssenceIcon(data.essence, data.tier, CELL_ICON_SIZE));
@@ -307,6 +321,11 @@ export class BoardView {
                 cell.btn.classList.toggle('board-cell--storable', isStone(data) && data.tier >= minTier);
             }
         }
+
+        this.pendingMerges.clear();
+        for (const btn of merged) animateCell(btn, 'merge');
+        const base = merged.length > 0 ? UI_TIMING.refillAfterMergeMs : 0;
+        dropped.forEach((btn, i) => animateCell(btn, 'drop', dropDelay(i, base)));
 
         const selCell = sel ? grid[sel.r][sel.c] : null;
         this.storeBtn.disabled = !(isStone(selCell) && selCell.tier >= minTier);
@@ -431,6 +450,11 @@ export class BoardView {
             this.essenceGrid.classList.add('board-grid--shake');
             return;
         }
+        const n = essenceBoard.getSize();
+        [...result.cells, ...result.cleansedVoid].forEach((p, i) => {
+            const cell = this.essenceCells[p.r * n + p.c];
+            if (cell) animateCell(cell.btn, 'drop', dropDelay(i));
+        });
         const parts = Object.entries(result.yields).map(([id, n]) => `+${fmtAmount(n)} ${essenceName(id)}`);
         if (result.cleansedVoid.length > 0) parts.push(t('board.essence.cleansed'));
         const text = parts.length > 0 ? `${t('board.essence.chainValid')}: ${parts.join(', ')}` : t('board.essence.chainValid');
@@ -439,6 +463,7 @@ export class BoardView {
 
     private onDistillClick(r: number, c: number): void {
         const result: MoveResult = distillBoard.select(r, c);
+        for (const m of result.merges) for (const p of m.created) this.pendingMerges.add(`${p.r},${p.c}`);
         if (result.kind === 'swapped' && result.merges.length > 0) {
             const parts = result.merges.map(m =>
                 `${essenceName(m.essence)} ${t('board.tier', { tier: m.fromTier + 1 })}${m.produced > 1 ? ` ×${m.produced}` : ''}`);
