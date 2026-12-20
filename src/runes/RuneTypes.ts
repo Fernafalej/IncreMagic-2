@@ -71,3 +71,8 @@ export interface RuneForgeStrategy {
     /** Passt eine vorhandene Runen-Art zu einer gewünschten Kosten-Art? */
     kindMatches(runeKind: string, wantedKind: string | undefined): boolean;
 }
+
+/** Spielstand der Runen (SaveManager-Feld `runes`). */
+export interface RuneSave {
+    store: RuneEntry[];
+}

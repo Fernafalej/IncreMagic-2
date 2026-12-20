@@ -1,0 +1,76 @@
+/* RuneForgeView — Runenschmiede. Baut auf den board-*-Klassen aus index.html auf. */
+.rune-forge-view {
+  --rune-glow: #e0a040;
+  --rune-glow-cool: #4ecdc4;
+}
+.rune-forge-row {
+  grid-template-columns: 1fr 1.3fr 1fr;
+}
+@media (max-width: 760px) {
+  .rune-forge-row {
+    grid-template-columns: 1fr;
+  }
+}
+.rune-forge-center {
+  align-items: stretch;
+}
+.rune-forge-pick {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #2a1f0e;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding-left: 0.2rem;
+  padding-right: 0.2rem;
+  border-radius: 4px;
+}
+.rune-forge-pick:hover:not(:disabled) {
+  background: rgba(224, 160, 64, 0.12);
+}
+.rune-forge-pick:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.rune-forge-slots {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  --board-cell: 54px;
+}
+.rune-forge-slot--ghost svg {
+  opacity: 0.25;
+}
+.rune-forge-mix {
+  text-align: center;
+}
+.rune-forge-preview {
+  display: flex;
+  justify-content: center;
+  padding: 0.4rem;
+  border: 1px dashed #5a3e1b;
+  border-radius: 6px;
+  background: rgba(16, 10, 4, 0.45);
+}
+.rune-forge-preview-line {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.rune-forge-preview-line svg {
+  filter: drop-shadow(0 0 6px rgba(224, 160, 64, 0.45));
+}
+.rune-forge-preview-name {
+  color: var(--rune-glow);
+  font-size: 0.9rem;
+}
+.rune-forge-btn:not(:disabled) {
+  border-color: var(--rune-glow-cool);
+  box-shadow: 0 0 6px rgba(78, 205, 196, 0.35);
+}
+.rune-icon {
+  flex-shrink: 0;
+}

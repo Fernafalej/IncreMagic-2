@@ -1,1 +1,17 @@
-{}
+{
+  "ring.view.title": "Ring world",
+  "ring.view.switcher": "Choose resource",
+  "ring.view.rate": "Yield: {rate}/s",
+  "ring.view.outermost": "Outermost working ring: {ring}",
+  "ring.view.outermostNone": "Outermost working ring: –",
+  "ring.view.golems": "Golems: {count}",
+  "ring.view.stock": "Stock: {percent} %",
+  "ring.view.ringTooltip": "Ring {r}: {stock} / {cap}",
+  "ring.view.ringEmpty": "Ring {r}: nothing grows here",
+  "ring.view.tower": "Tower",
+  "ring.res.earth": "Earth",
+  "ring.res.water": "Water",
+  "ring.res.wood": "Wood",
+  "ring.res.stone": "Stone",
+  "ring.res.reed": "Reed"
+}

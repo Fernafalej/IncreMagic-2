@@ -1,1 +1,17 @@
-{}
+{
+  "ring.view.title": "Ringwelt",
+  "ring.view.switcher": "Ressource wählen",
+  "ring.view.rate": "Ertrag: {rate}/s",
+  "ring.view.outermost": "Äußerster Arbeitsring: {ring}",
+  "ring.view.outermostNone": "Äußerster Arbeitsring: –",
+  "ring.view.golems": "Golems: {count}",
+  "ring.view.stock": "Bestand: {percent} %",
+  "ring.view.ringTooltip": "Ring {r}: {stock} / {cap}",
+  "ring.view.ringEmpty": "Ring {r}: hier wächst nichts",
+  "ring.view.tower": "Turm",
+  "ring.res.earth": "Erde",
+  "ring.res.water": "Wasser",
+  "ring.res.wood": "Holz",
+  "ring.res.stone": "Stein",
+  "ring.res.reed": "Schilf"
+}

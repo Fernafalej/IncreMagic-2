@@ -1,0 +1,21 @@
+/* RingWorldView — Erdtöne + Runen-Glühen (MASTER §6). Farben je Ressource über --ring-color. */
+.ring-world { display: flex; flex-direction: column; gap: 0.5rem; align-items: center; }
+.ring-world__title { margin: 0; }
+.ring-world__switcher { display: flex; flex-wrap: wrap; gap: 0.25rem; justify-content: center; }
+.ring-world__switch {
+    border: 1px solid var(--ring-color); background: transparent; color: inherit;
+    padding: 0.2rem 0.6rem; border-radius: 0.8rem; cursor: pointer;
+}
+.ring-world__switch.is-active { background: var(--ring-color); color: #1b140e; }
+.ring-world__svg { width: min(100%, 420px); aspect-ratio: 1; }
+.ring-world__ring { fill: none; stroke: var(--ring-color); transition: stroke-opacity 0.3s; }
+.ring-world__ring.is-barren { stroke: #3a2f25; stroke-opacity: 0.25 !important; }
+.ring-world__marker { fill: none; stroke: #e8b04a; stroke-width: 0.12; stroke-dasharray: 0.4 0.3; }
+.ring-world__tower { fill: #5fd0c4; }
+.ring-world__metrics { display: grid; grid-template-columns: repeat(2, auto); gap: 0.2rem 1.2rem; font-size: 0.9rem; }
+
+.ring-world--earth { --ring-color: #a0703f; }
+.ring-world--water { --ring-color: #4f8ccc; }
+.ring-world--wood  { --ring-color: #5a9e4b; }
+.ring-world--stone { --ring-color: #9a9188; }
+.ring-world--reed  { --ring-color: #c9b458; }
