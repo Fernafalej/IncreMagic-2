@@ -44,9 +44,10 @@ function fresh(seed = 1): void {
     boardState.reset();
 }
 
-/** Standardwerte (Platzier-Modus, Abfüllen hinterlässt Schlacke). */
+/** Standardwerte (Abfüllen hinterlässt Schlacke), aber im Platzier-Modus. */
 function freshDefault(seed = 1): void {
     clearModifiers();
+    setModifier('test.place', 'distill.mode', { set: 1 });
     setBoardRng(mulberry32(seed));
     boardState.reset();
 }
@@ -334,10 +335,12 @@ check('Roundtrip identisch', JSON.stringify(boardState.serialize()) === snap);
 boardState.deserialize(undefined);
 check('deserialize(undefined) → Startzustand', taint.total === 0 && essenceBoard.getGrid().length === 5);
 
-console.log('\nPlatzieren (Standard-Modus der Destillation)');
+console.log('\nPlatzieren (optionaler Modus der Destillation)');
+clearModifiers();
+check('Standard: Tausch-Modus (Dennis bestätigt)', !formulas.distillPlaceMode() && formulas.distillSwapAllowed());
 {
     freshDefault(3);
-    check('Standard: Platzier-Modus', formulas.distillPlaceMode() && !formulas.distillSwapAllowed());
+    check('Platzier-Modus per Modifikator', formulas.distillPlaceMode() && !formulas.distillSwapAllowed());
     essenceStore.add('earth', 5);
     distillBoard.refill();
     const empty = () => distillBoard.getGrid().flat().filter(c => c === null).length;
