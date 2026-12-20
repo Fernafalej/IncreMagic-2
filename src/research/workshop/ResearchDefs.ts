@@ -14,7 +14,7 @@ import { modValue, researchCost } from './ResearchFormulas.js';
 /** Reihenfolge der Forschungen (Anzeige). */
 export const RESEARCH_IDS = [
     'calmMix', 'sieve', 'longChains',
-    'biggerFlask', 'targetedRefill',
+    'biggerFlask', 'targetedRefill', 'fineStore',
     'insight1', 'insight2', 'insight3', 'purification',
     'golemcraft', 'gate', 'selectiveHarvest',
 ] as const;
@@ -50,6 +50,11 @@ export function buildDefs(): ResearchDef[] {
         {
             id: 'targetedRefill', area: 'distill', cost: researchCost('targetedRefill'), requires: ['biggerFlask'], modifiers: [],
             choice: { kind: 'refillEssence', keyTemplate: 'distill.refillPref.{choice}', mod: { mult: modValue('research.targetedRefill.prefMult') } },
+        },
+        {
+            // ANNAHME(I-14): Höherwertige Steine (ab Stufe 3) abfüllen ist eine Forschung, nicht von Anfang an möglich.
+            id: 'fineStore', area: 'distill', cost: researchCost('fineStore'), requires: [],
+            modifiers: [{ key: 'distill.maxStoreTier', mod: { add: modValue('research.fineStore.tierAdd') } }],
         },
         // ── Taint (Erkenntnis + Reinigung) ───────────────────────
         {

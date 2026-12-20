@@ -40,6 +40,7 @@ function fresh(seed = 1): void {
     setModifier('test.legacy', 'distill.mode', { set: 0 });
     setModifier('test.legacy', 'distill.storeLeavesSlag', { set: 0 });
     setModifier('test.legacy', 'distill.mergeCleansSlag', { set: 0 });
+    setModifier('test.legacy', 'distill.gravity', { set: 0 });
     setBoardRng(mulberry32(seed));
     boardState.reset();
 }
@@ -123,7 +124,22 @@ essenceBoard.deserialize({ grid: essenceGrid(['aether', 'earth', 'water']) });
 essenceBoard.click(0, 0); essenceBoard.click(0, 1);
 res = essenceBoard.click(0, 2);
 check('Äther + Erde + Wasser gültig', res !== null && res.valid);
-check('Äther-Ertrag = essence.aetherYield (1)', owned('aether') === 1 && owned('earth') === 1 && owned('water') === 1);
+check('Äther nimmt die fehlende Farbe an (Feuer), kein Äther', owned('aether') === 0 && owned('fire') === 1 && owned('earth') === 1 && owned('water') === 1);
+
+fresh();
+essenceBoard.deserialize({ grid: essenceGrid(['aether', 'earth', 'aether']) });
+essenceBoard.click(0, 0); essenceBoard.click(0, 1);
+res = essenceBoard.click(0, 2);
+check('2 Äther + Erde → Erde, Wasser, Feuer', res !== null && res.valid && owned('aether') === 0
+    && owned('earth') === 1 && owned('water') === 1 && owned('fire') === 1, JSON.stringify(res?.yields));
+
+fresh();
+setModifier('test', 'essence.jokerFillsMissing', { set: 0 });
+essenceBoard.deserialize({ grid: essenceGrid(['aether', 'earth', 'water']) });
+essenceBoard.click(0, 0); essenceBoard.click(0, 1);
+res = essenceBoard.click(0, 2);
+check('jokerFillsMissing = 0 → Äther zählt als Äther', owned('aether') === 1 && owned('fire') === 0);
+removeModifier('test');
 
 fresh();
 essenceBoard.deserialize({ grid: essenceGrid(['aether', 'earth', 'earth']) });
@@ -137,6 +153,7 @@ essenceBoard.click(0, 0); essenceBoard.click(0, 1);
 res = essenceBoard.click(0, 2);
 check('reine Äther-Kette gültig', res !== null && res.valid);
 check('reine Äther-Kette löst 1 Schwarz-Feld', res !== null && res.cleansedVoid.length === 1);
+check('reine Äther-Kette sammelt Äther (3)', owned('aether') === 3 && owned('earth') === 0);
 
 // ── 3. Neu mischen ──────────────────────────────────────────────────
 fresh();
@@ -216,6 +233,13 @@ distillBoard.deserialize({ grid: g });
 check('Stufe 1 nicht ins Lager', !distillBoard.store(0, 2));
 check('Stufe 2 ins Lager', distillBoard.store(0, 0) && essenceStore.distillates.get('fire', 2) === 1);
 check('Feld nach Lager leer', distillBoard.getGrid()[0][0] === null);
+g = emptyDistill();
+g[0][0] = { essence: 'fire', tier: 3 };
+distillBoard.deserialize({ grid: g });
+check('Stufe 3 ohne Forschung nicht ins Lager (maxStoreTier 2)', !distillBoard.store(0, 0));
+setModifier('test', 'distill.maxStoreTier', { add: 98 });
+check('mit Feinem Abfüllen: Stufe 3 ins Lager', distillBoard.store(0, 0) && essenceStore.distillates.get('fire', 3) === 1);
+removeModifier('test');
 
 // ── 6. Nachfüllen gewichtet ─────────────────────────────────────────
 fresh(42);
@@ -251,10 +275,20 @@ g[4][4] = { slag: true };
 distillBoard.deserialize({ grid: g });
 const tBefore = taint.total;
 const flushT = distillBoard.flush();
-const expected = formulas.distillFlushTaint({ wastedValue: 4, slagCells: 1 });
-check('flush Taint nach Formel (4 · 0.1 = 0.4)', near(flushT, expected) && near(flushT, 0.4), String(flushT));
-check('taint.distill und total steigen', near(taint.distill, 0.4) && near(taint.total, tBefore + 0.4));
-check('Kolben leer', distillBoard.getGrid().every(row => row.every(c => c === null)));
+const valueOf = (id: string) => essenceStore.get(id) + distillBoard.getGrid().flat()
+    .reduce((sum, c) => sum + (isStone(c) && c.essence === id ? formulas.tierValue(c.tier) : 0), 0);
+check('flush verliert nichts: Erde-Wert 3 + Wasser-Wert 1 bleiben erhalten', valueOf('earth') === 3 && valueOf('water') === 1, `${valueOf('earth')}/${valueOf('water')}`);
+check('flush ohne Schlacke-Taint kostet nichts (perSlagCell 0)', near(flushT, 0) && near(taint.total, tBefore), String(flushT));
+check('keine Schlacke mehr im Kolben', distillBoard.getGrid().every(row => row.every(c => !isSlagCell(c))));
+
+fresh();
+g = emptyDistill();
+g[0][0] = { essence: 'earth', tier: 2 };
+distillBoard.deserialize({ grid: g });
+setModifier('test', 'distill.flushRefund', { set: 0 });
+const flushT0 = distillBoard.flush();
+check('flushRefund = 0 → altes Verhalten: Taint für verschwendeten Wert', essenceStore.get('earth') === 0 && flushT0 > 0, String(flushT0));
+removeModifier('test');
 
 // ── 8. Modifikatoren ────────────────────────────────────────────────
 console.log('Modifikatoren');
@@ -408,6 +442,37 @@ console.log('\nMerge-Protokoll (für Animationen)');
     const log = distillBoard.takeMergeLog();
     check('Merge im Protokoll mit Gruppe und Ziel', log.length === 1 && log[0].group.length === 3 && log[0].created.length === 1);
     check('Protokoll nach Abholen leer', distillBoard.takeMergeLog().length === 0);
+}
+
+console.log('\nSchwerkraft (Standard im Tausch-Modus)');
+{
+    clearModifiers();
+    setBoardRng(mulberry32(21));
+    boardState.reset();
+    check('Standard: Schwerkraft an', formulas.distillGravity());
+    const E = (t = 1) => ({ essence: 'earth', tier: t });
+    const W = (t = 1) => ({ essence: 'water', tier: t });
+    const F = (t = 1) => ({ essence: 'fire', tier: t });
+    // Spalte 0 von oben: Feuer, Wasser, Erde, Erde, Wasser · Zeile 4: Wasser | Erde | Feuer …
+    distillBoard.deserialize({ grid: [
+        [F(), W(), F(), W(), F()],
+        [W(), F(), W(), F(), W()],
+        [E(), W(), F(), W(), F()],
+        [E(), F(), W(), F(), W()],
+        [W(), E(), F(), W(), F()],
+    ] as DistillCell[][] });
+    distillBoard.takeEventLog();
+    // Tausch (4,0)↔(4,1): Erde unten links → Erde-Gruppe (2,0),(3,0),(4,0) verschmilzt
+    distillBoard.select(4, 1);
+    const mv = distillBoard.select(4, 0);
+    const g = distillBoard.getGrid();
+    check('Merge nach Tausch', mv.merges.length >= 1 && mv.merges[0].essence === 'earth');
+    check('Stufe-2-Stein unten in Spalte 0', isStone(g[4][0]) && g[4][0].essence === 'earth' && g[4][0].tier === 2);
+    check('darüberliegende Steine sind nachgerutscht', isStone(g[3][0]) && g[3][0].essence === 'water' && g[3][0].tier === 1);
+    const log = distillBoard.takeEventLog();
+    check('Ablauf: Merge, dann Fallen', log.length >= 2 && log[0].kind === 'merge' && log.some(e => e.kind === 'fall'));
+    const fall = log.find(e => e.kind === 'fall');
+    check('Fallen bewegt Steine nach unten', !!fall && fall.kind === 'fall' && fall.moves.every(m => m.to.r > m.from.r));
 }
 
 console.log('\nGolem-Hilfen (findFirstValidChain / playChain)');

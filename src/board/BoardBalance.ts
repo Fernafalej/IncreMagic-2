@@ -24,10 +24,11 @@ const BOARD_DEFAULTS = {
     'essence.size': 5,                   // Kantenlänge des Essenzbretts (Felder pro Zeile/Spalte)
     'essence.chainLength': 3,            // Anzahl markierter Felder, ab der eine Kette ausgewertet wird
     'essence.colorYield': 1,             // Ertrag (Essenzen) pro Farbfeld einer gültigen Kette
-    // ANNAHME(I-07): Äther wird gesammelt (1 je Feld) und landet im Vorrat; in die Destillation kommt er weiter nicht
-    // (distill.allowAether = 0), er ist Reserve für spätere Verwendung. Alternative wie im ersten IncreMagic:
-    // Äther gibt nichts selbst, erhöht aber den Ertrag der anderen Felder der Kette.
-    'essence.aetherYield': 1,            // Ertrag pro Äther-Feld (Joker) einer gültigen Kette
+    // Bestätigt (Dennis, 2026-12-20): Äther wird nur gesammelt, wenn die Kette ganz aus Äther besteht.
+    // In einer gemischten Kette nimmt Äther die fehlende Farbe an (Erde + Äther + Wasser → Erde, Feuer, Wasser).
+    // ANNAHME(I-15): Bleibt kein Farbe mehr übrig (längere Ketten), zählt der Äther als die erste Farbe der Kette.
+    'essence.aetherYield': 1,            // Ertrag pro Äther-Feld einer reinen Äther-Kette
+    'essence.jokerFillsMissing': 1,      // 1 = Äther in gemischten Ketten wird zur fehlenden Farbe, 0 = zählt als Äther
     'essence.aetherCleansVoid': 1,
     // ANNAHME(I-11): Ruhe-Bonus — jede gültige Kette seit dem letzten Neu-Mischen erhöht den Ertrag der nächsten
     // um diesen Anteil (0.02 = +2 % je Kette), höchstens bis calmStreakMax Ketten (25 → +50 %). Neu mischen setzt zurück.
@@ -56,19 +57,28 @@ const BOARD_DEFAULTS = {
     'distill.size': 5,                   // Kantenlänge des Destillations-Bretts
     'distill.mergeCount': 3,             // so viele gleiche Steine (Essenz + Stufe) verschmelzen zu einem der Stufe +1
     'distill.minStoreTier': 2,           // Mindeststufe, ab der ein Stein ins Lager darf
+    // ANNAHME(I-14): Höherwertige Steine abfüllen ist Forschung („Feines Abfüllen“): zu Beginn nur bis Stufe 2.
+    'distill.maxStoreTier': 2,           // Höchststufe, die ins Lager darf (Forschung hebt sie an)
+    // ANNAHME(I-13): „Kolben leeren“ verliert nichts: jeder Stein geht mit seinem vollen Essenz-Wert
+    // (Stufe 1 = 1 Stein, Stufe 2 = 3 Steine …, je stoneCost Essenzen) in den Vorrat zurück. Schlacke verfällt.
+    'distill.flushRefund': 1,            // Anteil des Essenz-Werts, der beim Leeren zurückkommt (0..1)
     'distill.allowAether': 0,            // 1 = Äther darf als Stein nachgefüllt werden, 0 = nein
     'distill.stoneCost': 1,              // Essenzen, die ein nachgefüllter Stein verbraucht
     'distill.refillWeightExponent': 1,   // Nachfüll-Gewicht = Menge ^ Exponent (1 = proportional zur Menge)
-    'distill.maxCascadeSteps': 1000,
+    'distill.maxCascadeSteps': 1000,     // Sicherheitsgrenze für Merge-/Nachfüll-Kaskaden pro Aktion
     // Spielmodus der Destillation: 0 = Tauschen (automatisch nachfüllen, Steine tauschen),
     // 1 = Platzieren (Vorschau-Stein aus dem Vorrat, Spieler legt ihn auf ein freies Feld → Schlangen bauen).
     // Bestätigt (Dennis, 2026-12-20): Tauschen bleibt Standard; Platzieren bleibt als Option erhalten.
     'distill.mode': 0,
     'distill.placeAllowSwap': 0,         // 1 = im Platzier-Modus darf zusätzlich getauscht werden
+    // ANNAHME(I-12): Schwerkraft in der Destillation (Tausch-Modus): nach einem Merge fallen Steine nach unten,
+    // Nachschub kommt von oben → Kombos/Kaskaden wie bei Match-3. 0 = Felder werden an Ort und Stelle gefüllt.
+    // Schlacke fällt mit (sie ist ein normaler „Block“).
+    'distill.gravity': 1,
     // ANNAHME(I-09): „Ins Lager“ hinterlässt Schlacke auf dem Feld (Abfüllen kostet Platz), 0 = aus.
     'distill.storeLeavesSlag': 1,
     // ANNAHME(I-10): ein Merge löst so viele orthogonal angrenzende Schlacke-Felder auf (0 = nie, nur Kolben leeren).
-    'distill.mergeCleansSlag': 1,     // Sicherheitsgrenze für Merge-/Nachfüll-Kaskaden pro Aktion
+    'distill.mergeCleansSlag': 1,
 
     // Nachfüll-Vorliebe je Essenz (Faktor auf das Nachfüll-Gewicht; Forschung „Gezieltes Nachfüllen“ erhöht eine)
     'distill.refillPref.earth': 1,

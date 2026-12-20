@@ -6,7 +6,7 @@ export { essenceBoard, rollCell, isValidChain } from './EssenceBoard.js';
 export type { Pos, ChainResult, EssenceBoardSave } from './EssenceBoard.js';
 
 export { distillBoard, isStone, isSlag } from './DistillBoard.js';
-export type { Stone, Slag, DistillCell, MergeInfo, MoveResult, DistillBoardSave } from './DistillBoard.js';
+export type { Stone, Slag, DistillCell, MergeInfo, MoveResult, DistillBoardSave, DistillEvent, FallMove } from './DistillBoard.js';
 
 export { essenceStore } from './EssenceStore.js';
 export type { DistillateEntry, EssenceStoreSave } from './EssenceStore.js';

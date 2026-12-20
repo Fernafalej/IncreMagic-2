@@ -6,7 +6,9 @@
  * - Zug: Stein wählen, dann orthogonal benachbartes Feld (Stein oder leer) → tauschen.
  * - Merge: zusammenhängende Gruppe gleicher Essenz + Stufe ≥ mergeCount()
  *   → floor(n / mergeCount) Steine der Stufe +1, Rest bleibt. Kaskaden bis stabil.
- * - Ins Lager: Stein mit Stufe ≥ minStoreTier(), hinterlässt Schlacke (storeLeavesSlag). Kolben leeren kostet Taint.
+ * - Ins Lager: Stein mit minStoreTier() ≤ Stufe ≤ maxStoreTier() (canStoreTier), hinterlässt Schlacke (storeLeavesSlag).
+ * - Kolben leeren: Steine gehen mit flushRefund(tier) Essenzen in den Vorrat zurück; nur Nicht-Erstattetes
+ *   und Schlacke kosten Taint (distillFlushTaint).
  * - Platzier-Modus (distillPlaceMode, Standard): kein automatisches Nachfüllen. Ein Vorschau-Stein („nächster“)
  *   wird aus dem Vorrat gezogen; Spieler legt ihn auf ein freies Feld, Merges entstehen dort (Schlangen bauen).
  *   Tauschen nur mit distill.placeAllowSwap. Ein Merge löst angrenzende Schlacke auf (mergeCleansSlagCount).
@@ -15,9 +17,9 @@
  */
 import { collectibleEssences, getEssence } from './Essences.js';
 import {
-    aetherAllowedInDistill, boardRandom, distillBoardSize, distillFlushTaint, distillPlaceMode, distillSwapAllowed,
-    maxCascadeSteps, mergeCleansSlagCount, storeLeavesSlag,
-    mergeCount, minStoreTier, pickWeighted, refillPreference, refillWeight, slagChance, stoneCost, tierValue,
+    aetherAllowedInDistill, boardRandom, distillBoardSize, distillFlushTaint, distillGravity, distillPlaceMode, distillSwapAllowed,
+    canStoreTier, flushRefund, maxCascadeSteps, mergeCleansSlagCount, storeLeavesSlag,
+    mergeCount, pickWeighted, refillPreference, refillWeight, slagChance, stoneCost, tierValue,
 } from './BoardFormulas.js';
 import { essenceStore } from './EssenceStore.js';
 import { taint } from './Taint.js';
@@ -46,6 +48,17 @@ export interface MergeInfo {
     /** Alle Felder der verschmolzenen Gruppe (für die Animation: von hier fliegen die Steine zusammen). */
     group: Pos[];
 }
+
+/** Ein Stein bewegt sich von from nach to (from.r < 0: kommt von oben ins Brett). */
+export interface FallMove {
+    from: Pos;
+    to: Pos;
+}
+
+/** Ablauf einer Aktion für die Darstellung, in Reihenfolge. */
+export type DistillEvent =
+    | { kind: 'merge'; info: MergeInfo }
+    | { kind: 'fall'; moves: FallMove[] };
 
 export interface MoveResult {
     kind: 'selected' | 'deselected' | 'swapped' | 'placed' | 'invalid';
@@ -77,8 +90,8 @@ class DistillBoardImpl {
     private grid: DistillCell[][] = [];
     private selected: Pos | null = null;
     private next: DistillCell = null;
-    /** Merges seit dem letzten Abholen (Spielerzug UND automatische Kaskaden) — nur für die Darstellung. */
-    private mergeLog: MergeInfo[] = [];
+    /** Ablauf seit dem letzten Abholen (Spielerzug UND automatische Kaskaden) — nur für die Darstellung. */
+    private eventLog: DistillEvent[] = [];
     private busy = false;
     private listeners = new Set<() => void>();
 
@@ -125,11 +138,21 @@ class DistillBoardImpl {
         return this.next ? { ...this.next } : null;
     }
 
-    /** Gibt die Merges seit dem letzten Aufruf zurück (in Reihenfolge) und leert die Liste. */
-    takeMergeLog(): MergeInfo[] {
-        const out = this.mergeLog;
-        this.mergeLog = [];
+    /** Gibt den Ablauf (Merges, Fallen/Nachschub) seit dem letzten Aufruf zurück und leert ihn. */
+    takeEventLog(): DistillEvent[] {
+        const out = this.eventLog;
+        this.eventLog = [];
         return out;
+    }
+
+    /** Nur die Merges seit dem letzten Aufruf (leert den ganzen Ablauf). */
+    takeMergeLog(): MergeInfo[] {
+        return this.takeEventLog().flatMap(e => (e.kind === 'merge' ? [e.info] : []));
+    }
+
+    private log(ev: DistillEvent): void {
+        this.eventLog.push(ev);
+        if (this.eventLog.length > MERGE_LOG_MAX) this.eventLog.shift();
     }
 
     getSelected(): Pos | null {
@@ -143,6 +166,13 @@ class DistillBoardImpl {
         this.busy = true;
         let changed = resized;
         try {
+            if (distillGravity()) {
+                const moved = this.applyGravity();
+                if (moved.length > 0) {
+                    this.log({ kind: 'fall', moves: moved });
+                    changed = true;
+                }
+            }
             if (distillPlaceMode()) {
                 if (this.drawNext()) changed = true;
             } else if (this.fillEmpty()) {
@@ -202,12 +232,12 @@ class DistillBoardImpl {
         return { kind: 'deselected', merges: [] };
     }
 
-    /** Stein ins Lager legen (Stufe ≥ minStoreTier). */
+    /** Stein ins Lager legen (canStoreTier: minStoreTier ≤ Stufe ≤ maxStoreTier). */
     store(r: number, c: number): boolean {
         this.ensureSize();
         if (!this.inBounds(r, c)) return false;
         const cell = this.grid[r][c];
-        if (!isStone(cell) || cell.tier < minStoreTier()) return false;
+        if (!isStone(cell) || !canStoreTier(cell.tier)) return false;
         essenceStore.distillates.add(cell.essence, cell.tier, 1);
         this.grid[r][c] = storeLeavesSlag() ? { slag: true } : null;
         if (this.selected && this.selected.r === r && this.selected.c === c) this.selected = null;
@@ -215,19 +245,33 @@ class DistillBoardImpl {
         return true;
     }
 
-    /** Kolben leeren: alles entfernen, Taint nach distillFlushTaint. Gibt den erzeugten Taint zurück. */
-    flush(): number {
+    /** Was „Kolben leeren“ jetzt bewirken würde: Essenzen zurück je Art, verlorener Wert, Schlacke. */
+    flushPreview(): { refund: Record<string, number>; wastedValue: number; slagCells: number } {
         this.ensureSize();
+        const refund: Record<string, number> = {};
         let wastedValue = 0;
         let slagCells = 0;
         for (const row of this.grid) {
             for (const cell of row) {
-                if (isStone(cell)) wastedValue += tierValue(cell.tier);
-                else if (isSlag(cell)) slagCells++;
+                if (isStone(cell)) {
+                    const back = flushRefund(cell.tier);
+                    refund[cell.essence] = (refund[cell.essence] ?? 0) + back;
+                    wastedValue += Math.max(0, tierValue(cell.tier) * stoneCost() - back);
+                } else if (isSlag(cell)) slagCells++;
             }
         }
+        return { refund, wastedValue, slagCells };
+    }
+
+    /**
+     * Kolben leeren: alle Steine gehen mit flushRefund(tier) Essenzen in den Vorrat zurück (ANNAHME I-13),
+     * Schlacke verfällt. Taint nur für Nicht-Erstattetes + Schlacke. Gibt den erzeugten Taint zurück.
+     */
+    flush(): number {
+        const { refund, wastedValue, slagCells } = this.flushPreview();
+        for (const [essence, amount] of Object.entries(refund)) if (amount > 0) essenceStore.add(essence, amount);
         const amount = distillFlushTaint({ wastedValue, slagCells });
-        taint.add('distill', amount);
+        if (amount > 0) taint.add('distill', amount);
         for (const row of this.grid) row.fill(null);
         this.selected = null;
         this.runAction([]);
@@ -274,7 +318,7 @@ class DistillBoardImpl {
     deserialize(data: Partial<DistillBoardSave> | undefined): void {
         this.grid = [];
         this.selected = null;
-        this.mergeLog = [];
+        this.eventLog = [];
         this.next = sanitizeCell(data?.next);
         if (Array.isArray(data?.grid)) {
             this.grid = data.grid.map(row => (Array.isArray(row) ? row.map(sanitizeCell) : []));
@@ -311,10 +355,17 @@ class DistillBoardImpl {
             if (group) {
                 const info = this.mergeGroup(group, focus);
                 merges.push(info);
-                this.mergeLog.push(info);
-                if (this.mergeLog.length > MERGE_LOG_MAX) this.mergeLog.shift();
+                this.log({ kind: 'merge', info });
                 focus = info.created;
                 continue;
+            }
+            if (distillGravity()) {
+                const moved = this.applyGravity();
+                if (moved.length > 0) {
+                    this.log({ kind: 'fall', moves: moved });
+                    focus = moved.map(m => m.to);
+                    continue;
+                }
             }
             if (!distillPlaceMode() && this.fillEmpty()) continue;
             break;
@@ -322,23 +373,63 @@ class DistillBoardImpl {
         return merges;
     }
 
-    /** Füllt leere Felder (zeilenweise). true, wenn mindestens ein Feld gefüllt wurde. */
-    private fillEmpty(): boolean {
-        let placed = false;
+    /**
+     * Schwerkraft: in jeder Spalte rutschen Steine und Schlacke nach unten in freie Felder.
+     * Gibt die Bewegungen zurück (leer = nichts bewegt).
+     */
+    private applyGravity(): FallMove[] {
         const n = this.grid.length;
-        for (let r = 0; r < n; r++) {
-            for (let c = 0; c < n; c++) {
-                if (this.grid[r][c] !== null) continue;
-                const essence = this.pickRefillEssence();
-                if (!essence) return placed;
-                essenceStore.take(essence, stoneCost());
-                this.grid[r][c] = boardRandom() < slagChance(taint.distill)
-                    ? { slag: true }
-                    : { essence, tier: 1 };
-                placed = true;
+        const moves: FallMove[] = [];
+        for (let c = 0; c < n; c++) {
+            let write = n - 1;
+            for (let r = n - 1; r >= 0; r--) {
+                const cell = this.grid[r][c];
+                if (cell === null) continue;
+                if (r !== write) {
+                    this.grid[write][c] = cell;
+                    this.grid[r][c] = null;
+                    moves.push({ from: { r, c }, to: { r: write, c } });
+                    if (this.selected && this.selected.r === r && this.selected.c === c) this.selected = null;
+                }
+                write--;
             }
         }
-        return placed;
+        return moves;
+    }
+
+    /**
+     * Füllt leere Felder. Mit Schwerkraft spaltenweise von unten nach oben (Nachschub „fällt von oben herein“),
+     * sonst zeilenweise an Ort und Stelle. true, wenn mindestens ein Feld gefüllt wurde.
+     */
+    private fillEmpty(): boolean {
+        const n = this.grid.length;
+        const gravity = distillGravity();
+        const moves: FallMove[] = [];
+        const cells: Pos[] = [];
+        if (gravity) {
+            for (let c = 0; c < n; c++) {
+                const empties: number[] = [];
+                for (let r = n - 1; r >= 0; r--) if (this.grid[r][c] === null) empties.push(r);
+                for (const r of empties) cells.push({ r, c });
+            }
+        } else {
+            for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (this.grid[r][c] === null) cells.push({ r, c });
+        }
+        const perColumn = new Map<number, number>();
+        for (const p of cells) {
+            const essence = this.pickRefillEssence();
+            if (!essence) break;
+            essenceStore.take(essence, stoneCost());
+            this.grid[p.r][p.c] = boardRandom() < slagChance(taint.distill)
+                ? { slag: true }
+                : { essence, tier: 1 };
+            // Animation: mit Schwerkraft kommt der Stein von oberhalb des Bretts (gestapelt), sonst an Ort und Stelle
+            const k = (perColumn.get(p.c) ?? 0) + 1;
+            perColumn.set(p.c, k);
+            moves.push({ from: gravity ? { r: -k, c: p.c } : { ...p }, to: { ...p } });
+        }
+        if (moves.length > 0) this.log({ kind: 'fall', moves });
+        return moves.length > 0;
     }
 
     /** Platzier-Modus: zieht den nächsten Stein aus dem Vorrat, falls keiner bereitliegt. true = gezogen. */

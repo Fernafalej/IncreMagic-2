@@ -16,7 +16,7 @@ import { VOID_ID, isJoker, spawnableEssences } from './Essences.js';
 import {
     aetherCleansVoidCount, blackChance, boardRandom, chainLength, chainLengthMax, calmStreakFactor, chainYieldFactor,
     essenceBoardSize, essenceResetTaint, freeReshuffleCooldown, freeReshuffleEnabled, pickWeighted,
-    spawnWeight, yieldFor,
+    chainYieldIds, spawnWeight, yieldFor,
 } from './BoardFormulas.js';
 import { essenceStore } from './EssenceStore.js';
 import { taint } from './Taint.js';
@@ -210,7 +210,7 @@ class EssenceBoardImpl {
             result.streakFactor = calmStreakFactor(this.calmStreak);
             this.calmStreak++;
             const factor = chainYieldFactor(cells.length) * result.streakFactor;
-            for (const e of essences) {
+            for (const e of chainYieldIds(essences)) {
                 const y = yieldFor(e) * factor;
                 if (y > 0) result.yields[e] = (result.yields[e] ?? 0) + y;
             }

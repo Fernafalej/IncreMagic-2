@@ -16,9 +16,13 @@
  *  freeReshuffleCooldown()   = max(0, essence.freeReshuffleCooldown)    (300 s)
  *  mergeCount()              = round(distill.mergeCount), mind. 2        (3)
  *  minStoreTier()            = round(distill.minStoreTier)              (2)
+ *  maxStoreTier()            = round(distill.maxStoreTier)              (2; Forschung „Feines Abfüllen“ → alle)
+ *  canStoreTier(tier)        = minStoreTier ≤ tier ≤ maxStoreTier
+ *  flushRefund(tier)         = tierValue(tier) · stoneCost · clamp(distill.flushRefund, 0, 1)   (Essenzen zurück)
  *  aetherAllowedInDistill()  = distill.allowAether ≥ 1                  (nein)
  *  aetherCleansVoidCount()   = floor(essence.aetherCleansVoid)          (1)
  *  yieldFor(id)              = aetherYield für Joker, sonst colorYield  (1 / 1)
+ *  chainYieldIds(chain)      = reine Joker-Kette → unverändert; sonst Joker → fehlende Farben (jokerFillsMissing)
  *  spawnWeight(id)           = essence.weight.<id>                      (35/30/25/10)
  *  saturating(T, pMax, tH)   = pMax · T / (T + tH)       — gemeinsame Sättigungsform
  *  blackChance(T)            = saturating(T, taint.essence.pMax, taint.essence.tHalf)   (0.30 / 20)
@@ -36,13 +40,14 @@
  *  maxCascadeSteps()         = round(distill.maxCascadeSteps)
  *  distillPlaceMode()        = distill.mode ≥ 1                         (ja: Platzieren)
  *  distillSwapAllowed()      = !placeMode || distill.placeAllowSwap ≥ 1 (nein im Platzier-Modus)
+ *  distillGravity()          = distill.gravity ≥ 1 und nicht Platzier-Modus  (ja)
  *  storeLeavesSlag()         = distill.storeLeavesSlag ≥ 1              (ja)
  *  mergeCleansSlagCount()    = floor(distill.mergeCleansSlag)           (1)
  *
  * Zufall: alle Zufallsentscheidungen laufen über `boardRandom()`; für Tests per `setBoardRng()` ersetzbar.
  */
 import { param, isParamKey } from './Modifiers.js';
-import { getEssence } from './Essences.js';
+import { collectibleEssences, getEssence } from './Essences.js';
 
 // ── Zufall (injizierbar) ────────────────────────────────────────────
 
@@ -118,6 +123,21 @@ export function minStoreTier(): number {
     return Math.round(param('distill.minStoreTier'));
 }
 
+export function maxStoreTier(): number {
+    return Math.round(param('distill.maxStoreTier'));
+}
+
+/** Darf ein Stein dieser Stufe ins Lager? */
+export function canStoreTier(tier: number): boolean {
+    return tier >= minStoreTier() && tier <= maxStoreTier();
+}
+
+/** Essenzen, die „Kolben leeren“ für einen Stein dieser Stufe in den Vorrat zurückgibt. */
+export function flushRefund(tier: number): number {
+    const share = Math.min(1, Math.max(0, param('distill.flushRefund')));
+    return tierValue(tier) * stoneCost() * share;
+}
+
 export function aetherAllowedInDistill(): boolean {
     return param('distill.allowAether') >= 1;
 }
@@ -133,6 +153,11 @@ export function distillPlaceMode(): boolean {
 
 export function distillSwapAllowed(): boolean {
     return !distillPlaceMode() || param('distill.placeAllowSwap') >= 1;
+}
+
+/** Schwerkraft: Steine fallen nach unten, Nachschub von oben (nur im Tausch-Modus). */
+export function distillGravity(): boolean {
+    return !distillPlaceMode() && param('distill.gravity') >= 1;
 }
 
 export function storeLeavesSlag(): boolean {
@@ -154,6 +179,22 @@ export function yieldFor(essenceId: string): number {
     const def = getEssence(essenceId);
     if (!def || !def.collectible) return 0;
     return def.joker ? param('essence.aetherYield') : param('essence.colorYield');
+}
+
+/**
+ * Als welche Essenz zählt jedes Feld einer gültigen Kette? Reine Joker-Kette bleibt Äther.
+ * Sonst nimmt jeder Joker der Reihe nach eine Farbe an, die in der Kette fehlt (Farben = freigeschaltet,
+ * sammelbar, kein Joker, Spawn-Gewicht > 0). Fehlt keine mehr, zählt er als erste Farbe der Kette.
+ */
+export function chainYieldIds(chain: string[]): string[] {
+    if (chain.every(e => getEssence(e)?.joker)) return [...chain];
+    if (param('essence.jokerFillsMissing') < 1) return [...chain];
+    const present = new Set(chain.filter(e => !getEssence(e)?.joker));
+    const missing = collectibleEssences()
+        .filter(e => !e.joker && !present.has(e.id) && spawnWeight(e.id) > 0)
+        .map(e => e.id);
+    const fallback = chain.find(e => !getEssence(e)?.joker) ?? chain[0];
+    return chain.map(e => (getEssence(e)?.joker ? (missing.shift() ?? fallback) : e));
 }
 
 /** Spawn-Gewicht einer Essenz beim Neu-Würfeln (0, wenn kein Parameter existiert). */

@@ -22,7 +22,7 @@
   "board.distill.title": "Distillation",
   "board.distill.hint": "Pick a stone, then tap a neighbouring cell to swap. {n} equal stones merge.",
   "board.distill.store": "To storage",
-  "board.distill.storeHint": "From tier {tier} – or double-click",
+  "board.distill.storeHint": "Tier {min} to {max} – or double-click",
   "board.distill.flush": "Empty flask",
   "board.distill.flushHint": "Costs taint (+{amount})",
   "board.distill.flushVague": "Something impure lingers …",
@@ -52,5 +52,8 @@
   "board.distill.hintPlace": "Tap an empty field to place the next stone there. {n} equal stones side by side merge right there – build snakes. Tap a stone to select it for storage.",
   "board.distill.next": "Next stone",
   "board.distill.noSpace": "No free field left – store stones or empty the flask?",
-  "board.essence.streak": "Calm streak: {n} chains without reshuffling · next chain +{bonus} %"
+  "board.essence.streak": "Calm streak: {n} chains without reshuffling · next chain +{bonus} %",
+  "board.distill.storeHintAll": "From tier {min} – or double-click",
+  "board.distill.storeHintOne": "Tier {min} only – or double-click",
+  "board.distill.flushRefund": "Stones return to your supply as essence"
 }

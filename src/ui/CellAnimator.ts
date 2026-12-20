@@ -63,3 +63,20 @@ export function flyGhost(layer: HTMLElement, from: HTMLElement, to: HTMLElement,
     anim.onfinish = () => ghost.remove();
     anim.oncancel = () => ghost.remove();
 }
+
+/**
+ * Lässt das Icon eines Feldes um rows Reihen (Abstand pitchPx) von oben hineinfallen.
+ * Bis zum Start bleibt es an seiner alten Stelle stehen; fromOutside = kommt von oberhalb des Bretts (blendet ein).
+ */
+export function fallCell(el: HTMLElement, rows: number, pitchPx: number, delayMs: number, durationMs: number, fromOutside: boolean): void {
+    if (reducedMotion()) return;
+    const icon = el.firstElementChild as HTMLElement | null;
+    if (!icon || typeof icon.animate !== 'function') return;
+    const dy = -rows * pitchPx;
+    icon.getAnimations?.().forEach(a => a.cancel());
+    icon.animate([
+        { transform: `translateY(${dy}px)`, opacity: fromOutside ? 0 : 1 },
+        { transform: `translateY(${dy * 0.7}px)`, opacity: 1, offset: 0.3 },
+        { transform: 'translateY(0)', opacity: 1 },
+    ], { duration: durationMs, delay: Math.max(0, delayMs), easing: 'cubic-bezier(.45, 0, .8, .6)', fill: 'both' });
+}
