@@ -45,21 +45,30 @@ Neue Farben = neuer Eintrag + Gewicht in `BALANCE`. Sammelregeln für Mischfarbe
 - Gitter `param('essence.size')` × gleich (Start 5).
 - Spieler markiert nacheinander Felder; jedes neue Feld muss orthogonal an ein bereits markiertes grenzen.
   Erneuter Klick auf markiertes Feld → abwählen. `void` ist nicht markierbar.
-- Bei `param('essence.chainLength')` (3) markierten Feldern: gültig, wenn alle nicht-Joker-Farben verschieden sind.
-  Gültig → Ertrag, Felder neu würfeln. Ungültig → Markierung verwerfen.
+- Kettenlänge `chainLength()` (3) bis `chainLengthMax()` = chainLength + `essence.chainLengthExtra` (Start 0, „Lange Ketten“ +1).
+  Gültig, wenn alle nicht-Joker-Farben verschieden sind. Gültig → Ertrag, Felder neu würfeln. Ungültig → Markierung verwerfen.
+  Auswertung: bei `chainLengthMax()` Feldern automatisch; ab `chainLength()` Feldern per `confirmChain()` („Kette werten“);
+  eine ungültige Markierung ab `chainLength()` wird sofort gewertet. Ohne Forschung (max = k) wie bisher bei genau k Feldern.
+- Ertrag einer gültigen Kette: `yieldFor(id) · chainYieldFactor(len)`, `chainYieldFactor = 1 + (len − k) · essence.longChainBonus` (0.5).
 - Ertrag pro Feld: `yieldFor(essenceId)` (Formel; Start: 1 für Farben, `param('essence.aetherYield')`=0 für Äther).
 - Neu würfeln: `rollCell()` — `void` mit Wahrscheinlichkeit `blackChance(taint.essence)`, sonst gewichtet nach `essence.weight.*`.
 - Kette aus nur Äther (Joker): löst bis zu `param('essence.aetherCleansVoid')` (1) benachbarte `void`-Felder auf (werden neu gewürfelt).
 - **Neu mischen** (`reshuffle()`): ganzes Brett neu würfeln → `taint.add('essence', essenceResetTaint(ctx))`.
   `ctx = { cells, voidCells, validChainsLeft }`. Start-Formel: `resetBase` (1) + `resetPerValidChain` (0) · validChainsLeft.
+  **Kostenlos** (Forschung „Ruhiges Mischen“, `essence.freeReshuffle` ≥ 1): ist die Ladung bereit, kostet Neu mischen 0 Taint
+  und startet die Abklingzeit `essence.freeReshuffleCooldown` (300 s). Zeit über `essenceBoard.tick(dt)`; Restzeit wird
+  gespeichert (`EssenceBoardSave.freeReshuffleTimer`, fehlt in alten Ständen → bereit).
 
 Interface:
 ```ts
 essenceBoard.getGrid(): (string)[][]           // essenceId pro Zelle
 essenceBoard.getSelection(): {r,c}[]
 essenceBoard.click(r, c): ChainResult | null  // null = nur Markierung geändert
-essenceBoard.reshuffle(): number              // gibt erzeugten Taint zurück
+essenceBoard.reshuffle(): number              // gibt erzeugten Taint zurück (0, wenn kostenlos)
 essenceBoard.hasValidChain(): boolean
+essenceBoard.canConfirm(): boolean; confirmChain(): ChainResult | null   // Lange Ketten
+essenceBoard.isFreeReshuffleReady(): boolean; freeReshuffleRemaining(): number; tick(dt: number): void
+essenceBoard.findFirstValidChain(): Pos[] | null   // Länge chainLength(); playChain(cells) nimmt chainLength…chainLengthMax
 ```
 
 ---
@@ -78,7 +87,8 @@ distillates: get(id, tier) / add(id, tier, n) / all(): {id, tier, count}[]
 
 - Gitter `param('distill.size')` (Start 5). Zelle = `null | { essence, tier } | { slag: true }`.
 - **Nachfüllen (Vorgabe Dennis):** Leere Zellen werden automatisch aus dem gesamten Essenz-Vorrat gefüllt,
-  zufällig gewichtet nach Menge (`refillWeight(amount)`, Start: amount). Jeder Stein verbraucht 1 Essenz.
+  zufällig gewichtet nach Menge · Vorliebe (`refillWeight(amount) · refillPreference(id)`, Start: amount · 1;
+  `distill.refillPref.<id>`, Forschung „Gezieltes Nachfüllen“ ×3 auf die gewählte Essenz). Jeder Stein verbraucht 1 Essenz.
   Nur sammelbare Essenzen, Äther nur wenn `param('distill.allowAether')`=1 (Start 0).
   Statt Stein kann Schlacke entstehen: `slagChance(taint.distill)`.
 - **Zug:** Stein antippen, dann ein orthogonal benachbartes Feld (Stein oder leer) → tauschen.
@@ -104,6 +114,8 @@ distillBoard.flush(): number; distillBoard.refill(): void; distillBoard.hasPossi
 Grundsatz: **Taint steigt bei Verschwendung.**
 - Zähler pro Stufe: `essence`, `distill`, `rune` (rune vorbereitet, noch ohne Auslöser) + gemeinsamer `total`.
 - `taint.add(stage, amount)` erhöht Stufe **und** `total` (`totalShare(stage)`, Start 1.0).
+- `taint.reduce(stage, amount)` baut ab (Forschung „Reinigung“): Stufe nie unter 0, `total` sinkt um Abbau · totalShare.
+  Rate `taint.purifyRate` (Start 0), angewendet über `workshopResearch.tick(dt)` auf die gewählte Stufe.
 - Getrennt von `gameState.taint` (Welt-Taint/WorldMana). Verknüpfung später.
 - Wirkung (Formel, gleiche Form für beide):
   `blackChance(T) = pMax · T / (T + tHalf)` mit `taint.essence.pMax`=0.30, `tHalf`=20
@@ -148,8 +160,10 @@ Noch nicht gebaut — Entscheidung A (Dreiklang) / B (Rezept-Verhältnis) offen.
   Kostenhinweise an „Neu mischen“/„Kolben leeren“: 0 = keiner, 1 = vage (`board.*.…Vague`), ab 2 = genaue Kosten.
 - `renderEssenceIcon(id, tier?: number, size?: number): SVGSVGElement` — Farbe + Form, Mitte frei für Stufen-Zahl
   (auf dem Essenzbrett leer, in Destillation/Lager die Stufe).
+- „Kette werten“-Knopf nur sichtbar, wenn `chainLengthMax() > chainLength()`; aktiv ab `chainLength()` markierten Feldern.
+- Am „Neu mischen“ bei Ruhigem Mischen: „bereit – kostenlos“ bzw. Restzeit m:ss; bereit → kein Kostenhinweis.
 - Alle Texte via `t('board.*')`.
 
 ---
 
-*Version: 0.1.1 | 2026-12-15 — umgesetzt, Prüfskript: `npx tsx scripts/board-check.ts`*
+*Version: 0.1.2 | 2026-12-20 — Forschungs-Eingriffe (Lange Ketten, Ruhiges Mischen, Nachfüll-Vorliebe, Reinigung); Prüfskripte: `scripts/board-check.ts`, `scripts/research-check.ts`*

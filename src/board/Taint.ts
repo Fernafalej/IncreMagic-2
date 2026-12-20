@@ -37,6 +37,21 @@ class TaintImpl {
         this.emit();
     }
 
+    /**
+     * Baut Taint einer Stufe ab (Reinigung). Die Stufe fällt nie unter 0; der Gesamt-Taint sinkt um
+     * den tatsächlich abgebauten Betrag · totalShare(stage) (nie unter 0). Gibt den abgebauten Betrag zurück.
+     */
+    reduce(stage: TaintStage, amount: number): number {
+        if (!(amount > 0)) return 0;
+        const removed = Math.min(amount, this.values[stage]);
+        if (removed <= 0) return 0;
+        this.values[stage] -= removed;
+        this.values.total = Math.max(0, this.values.total - removed * totalShare(stage));
+        eventBus.emit({ type: 'BOARD_TAINT', stage, value: this.values[stage] });
+        this.emit();
+        return removed;
+    }
+
     onChange(cb: () => void): () => void {
         this.listeners.add(cb);
         return () => this.listeners.delete(cb);

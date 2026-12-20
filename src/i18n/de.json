@@ -14,6 +14,10 @@
   "board.essence.chainValid": "Kette gültig",
   "board.essence.chainInvalid": "Ungültige Kette – Farben müssen verschieden sein",
   "board.essence.cleansed": "Riss aufgelöst",
+  "board.essence.hintLong": "Markiere {n} bis {max} benachbarte Felder verschiedener Farbe. Äther (Stern) ist Joker, Risse sind gesperrt. Längere Ketten bringen mehr.",
+  "board.essence.confirm": "Kette werten",
+  "board.essence.freeReady": "Ruhiges Mischen bereit – kostenlos",
+  "board.essence.freeIn": "Ruhiges Mischen wieder in {time}",
 
   "board.distill.title": "Destillation",
   "board.distill.hint": "Stein wählen, dann ein Nachbarfeld antippen zum Tauschen. {n} gleiche Steine verschmelzen.",

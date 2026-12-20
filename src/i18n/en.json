@@ -14,6 +14,10 @@
   "board.essence.chainValid": "Chain valid",
   "board.essence.chainInvalid": "Invalid chain – colours must differ",
   "board.essence.cleansed": "Rift dissolved",
+  "board.essence.hintLong": "Mark {n} to {max} adjacent cells of different colours. Aether (star) is a joker, rifts are blocked. Longer chains yield more.",
+  "board.essence.confirm": "Score chain",
+  "board.essence.freeReady": "Calm mixing ready – free",
+  "board.essence.freeIn": "Calm mixing again in {time}",
 
   "board.distill.title": "Distillation",
   "board.distill.hint": "Pick a stone, then tap a neighbouring cell to swap. {n} equal stones merge.",

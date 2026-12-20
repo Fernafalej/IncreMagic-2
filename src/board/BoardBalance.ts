@@ -27,6 +27,15 @@ const BOARD_DEFAULTS = {
     'essence.aetherYield': 0,            // Ertrag pro Äther-Feld (Joker) einer gültigen Kette
     'essence.aetherCleansVoid': 1,       // Reine Äther-Kette: so viele benachbarte Schwarz-Felder werden aufgelöst
 
+    // Lange Ketten (Forschung „Lange Ketten“ erhöht chainLengthExtra)
+    'essence.chainLengthExtra': 0,       // so viele Felder darf eine Kette über chainLength hinaus lang sein (0 = genau chainLength)
+    // ANNAHME(F-08): Jedes Feld über chainLength hinaus erhöht den Ertrag der ganzen Kette um 50 %.
+    'essence.longChainBonus': 0.5,       // Ertrags-Faktor = 1 + (Länge − chainLength) · longChainBonus
+
+    // Kostenloses Neu-Mischen (Forschung „Ruhiges Mischen“ erhöht freeReshuffle)
+    'essence.freeReshuffle': 0,          // ≥ 1 = Neu mischen ist alle freeReshuffleCooldown Sekunden einmal ohne Taint möglich
+    'essence.freeReshuffleCooldown': 300, // Abklingzeit des kostenlosen Neu-Mischens in Sekunden (5 min, Konzept)
+
     // Spawn-Gewichte beim Neu-Würfeln (relativ; 0 = erscheint nie)
     'essence.weight.earth': 35,          // Grün / Blatt
     'essence.weight.water': 30,          // Blau / Tropfen
@@ -44,6 +53,15 @@ const BOARD_DEFAULTS = {
     'distill.stoneCost': 1,              // Essenzen, die ein nachgefüllter Stein verbraucht
     'distill.refillWeightExponent': 1,   // Nachfüll-Gewicht = Menge ^ Exponent (1 = proportional zur Menge)
     'distill.maxCascadeSteps': 1000,     // Sicherheitsgrenze für Merge-/Nachfüll-Kaskaden pro Aktion
+
+    // Nachfüll-Vorliebe je Essenz (Faktor auf das Nachfüll-Gewicht; Forschung „Gezieltes Nachfüllen“ erhöht eine)
+    'distill.refillPref.earth': 1,
+    'distill.refillPref.water': 1,
+    'distill.refillPref.fire': 1,
+    'distill.refillPref.aether': 1,
+    'distill.refillPref.cyan': 1,
+    'distill.refillPref.yellow': 1,
+    'distill.refillPref.pink': 1,
 
     // ── Taint: Essenzbrett ───────────────────────────────────────
     'taint.essence.resetBase': 1,            // Taint pro „Neu mischen“ (Grundwert)
@@ -63,6 +81,9 @@ const BOARD_DEFAULTS = {
     // 0 = unsichtbar, 1 = Ahnung (nur Gesamt, vage Hinweise), 2 = Zähler (alle Stufen, genaue Kosten),
     // 3 = Wirkung (zusätzlich Riss-/Schlacke-Chance). Forschung erhöht z. B. per {add: 1}.
     'taint.insight': 0,
+
+    // ── Taint: Abbau (Forschung „Reinigung“) ─────────────────────
+    'taint.purifyRate': 0,               // Taint-Abbau pro Sekunde auf der gewählten Stufe (0 = kein Abbau)
 
     // ── Taint: Anteil am Gesamt-Taint ────────────────────────────
     'taint.totalShare.essence': 1.0,     // Anteil des Essenzbrett-Taints, der in den Gesamt-Taint fließt

@@ -1,0 +1,93 @@
+/* ResearchView — Werkstatt-Forschung. Baut auf den board-*-Klassen aus index.html auf. */
+.research-view {
+  --research-glow: #e0a040;
+  --research-glow-cool: #4ecdc4;
+}
+.research-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+.research-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.research-card {
+  border: 1px solid #5a3e1b;
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+  background: rgba(16, 10, 4, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.research-card--ready {
+  border-color: var(--research-glow);
+  box-shadow: 0 0 6px rgba(224, 160, 64, 0.35);
+}
+.research-card--locked {
+  opacity: 0.6;
+}
+.research-card--done {
+  border-color: var(--research-glow-cool);
+  background: rgba(78, 205, 196, 0.06);
+}
+.research-name {
+  font-weight: bold;
+  color: var(--research-glow);
+}
+.research-card--done .research-name {
+  color: var(--research-glow-cool);
+}
+.research-requires {
+  font-size: 0.85em;
+  color: #c8960c;
+}
+.research-cost,
+.research-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.research-cost-label,
+.research-choice-label {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.research-cost-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.research-choice-opt {
+  background: transparent;
+  border: 1px solid #5a3e1b;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  padding: 0.1rem 0.35rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.research-choice-opt--active {
+  border-color: var(--research-glow-cool);
+  background: rgba(78, 205, 196, 0.15);
+}
+.research-choice-pending {
+  flex-basis: 100%;
+  font-size: 0.85em;
+  color: #c8960c;
+}
+.research-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.research-done {
+  color: var(--research-glow-cool);
+  font-style: italic;
+}
