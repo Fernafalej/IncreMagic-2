@@ -17,7 +17,7 @@
  *  minStoreTier()            = round(distill.minStoreTier)              (2)
  *  aetherAllowedInDistill()  = distill.allowAether ≥ 1                  (nein)
  *  aetherCleansVoidCount()   = floor(essence.aetherCleansVoid)          (1)
- *  yieldFor(id)              = aetherYield für Joker, sonst colorYield  (0 / 1)
+ *  yieldFor(id)              = aetherYield für Joker, sonst colorYield  (1 / 1)
  *  spawnWeight(id)           = essence.weight.<id>                      (35/30/25/10)
  *  saturating(T, pMax, tH)   = pMax · T / (T + tH)       — gemeinsame Sättigungsform
  *  blackChance(T)            = saturating(T, taint.essence.pMax, taint.essence.tHalf)   (0.30 / 20)

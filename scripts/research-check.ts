@@ -224,7 +224,7 @@ essenceBoard.deserialize({ grid: essenceGrid(['earth', 'water', 'fire', 'aether'
 essenceBoard.click(0, 0); essenceBoard.click(0, 1); essenceBoard.click(0, 2);
 res = essenceBoard.click(0, 3);
 check('4. Feld → automatisch gewertet', res !== null && res.valid && res.cells.length === 4);
-check('Länge 4: Ertrag ×1.5', res !== null && near(res.yields.earth, 1.5) && near(res.yields.water, 1.5) && !res.yields.aether);
+check('Länge 4: Ertrag ×1.5', res !== null && near(res.yields.earth, 1.5) && near(res.yields.water, 1.5) && near(res.yields.aether ?? 0, 1.5));
 essenceBoard.deserialize({ grid: essenceGrid(['earth', 'water', 'earth']) });
 essenceBoard.click(0, 0); essenceBoard.click(0, 1);
 res = essenceBoard.click(0, 2);

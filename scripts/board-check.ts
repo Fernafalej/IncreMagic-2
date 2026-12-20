@@ -110,7 +110,7 @@ essenceBoard.deserialize({ grid: essenceGrid(['aether', 'earth', 'water']) });
 essenceBoard.click(0, 0); essenceBoard.click(0, 1);
 res = essenceBoard.click(0, 2);
 check('Äther + Erde + Wasser gültig', res !== null && res.valid);
-check('Äther-Ertrag 0', owned('aether') === 0 && owned('earth') === 1 && owned('water') === 1);
+check('Äther-Ertrag = essence.aetherYield (1)', owned('aether') === 1 && owned('earth') === 1 && owned('water') === 1);
 
 fresh();
 essenceBoard.deserialize({ grid: essenceGrid(['aether', 'earth', 'earth']) });

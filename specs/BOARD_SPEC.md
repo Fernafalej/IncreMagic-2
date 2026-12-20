@@ -43,6 +43,7 @@ Neue Farben = neuer Eintrag + Gewicht in `BALANCE`. Sammelregeln für Mischfarbe
 ## 2. Essenzbrett (`src/board/EssenceBoard.ts`) — Regeln von Don't Play Me
 
 - Gitter `param('essence.size')` × gleich (Start 5).
+- Eingabe: Antippen einzelner Felder **oder Wischen/Ziehen** über das Brett (`src/ui/ChainDragInput.ts`): gedrückt halten und über benachbarte Felder ziehen markiert sie, zurück aufs vorletzte Feld nimmt das letzte heraus, Loslassen wertet eine längere Kette (Lange Ketten).
 - Spieler markiert nacheinander Felder; jedes neue Feld muss orthogonal an ein bereits markiertes grenzen.
   Erneuter Klick auf markiertes Feld → abwählen. `void` ist nicht markierbar.
 - Kettenlänge `chainLength()` (3) bis `chainLengthMax()` = chainLength + `essence.chainLengthExtra` (Start 0, „Lange Ketten“ +1).
@@ -50,7 +51,7 @@ Neue Farben = neuer Eintrag + Gewicht in `BALANCE`. Sammelregeln für Mischfarbe
   Auswertung: bei `chainLengthMax()` Feldern automatisch; ab `chainLength()` Feldern per `confirmChain()` („Kette werten“);
   eine ungültige Markierung ab `chainLength()` wird sofort gewertet. Ohne Forschung (max = k) wie bisher bei genau k Feldern.
 - Ertrag einer gültigen Kette: `yieldFor(id) · chainYieldFactor(len)`, `chainYieldFactor = 1 + (len − k) · essence.longChainBonus` (0.5).
-- Ertrag pro Feld: `yieldFor(essenceId)` (Formel; Start: 1 für Farben, `param('essence.aetherYield')`=0 für Äther).
+- Ertrag pro Feld: `yieldFor(essenceId)` (Formel; Start: 1 für Farben, `param('essence.aetherYield')`=1 für Äther (ANNAHME I-07)).
 - Neu würfeln: `rollCell()` — `void` mit Wahrscheinlichkeit `blackChance(taint.essence)`, sonst gewichtet nach `essence.weight.*`.
 - Kette aus nur Äther (Joker): löst bis zu `param('essence.aetherCleansVoid')` (1) benachbarte `void`-Felder auf (werden neu gewürfelt).
 - **Neu mischen** (`reshuffle()`): ganzes Brett neu würfeln → `taint.add('essence', essenceResetTaint(ctx))`.

@@ -14,6 +14,7 @@ import {
 } from '../board/index.js';
 import { t, onLanguageChange } from '../i18n/index.js';
 import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
+import { ChainDragInput } from './ChainDragInput.js';
 
 const CELL_ICON_SIZE = 38;
 const LIST_ICON_SIZE = 22;
@@ -128,6 +129,20 @@ export class BoardView {
         reshuffleGroup.append(this.reshuffleBtn, this.reshuffleHint, this.freeHint);
         essenceActions.append(this.confirmBtn, reshuffleGroup);
         essence.append(this.essenceTitle, this.essenceHint, this.essenceGrid, this.essenceStatus, essenceActions);
+        new ChainDragInput(this.essenceGrid, {
+            add: (r, c) => this.onEssenceClick(r, c),
+            removeLast: () => {
+                const sel = essenceBoard.getSelection();
+                const last = sel[sel.length - 1];
+                if (last) essenceBoard.click(last.r, last.c); // erneuter Klick = abwählen
+            },
+            selection: () => essenceBoard.getSelection(),
+            release: () => {
+                if (!essenceBoard.canConfirm()) return;
+                const result = essenceBoard.confirmChain();
+                if (result) this.showChainResult(result);
+            },
+        });
 
         const distill = h('section', 'board-panel board-panel--distill');
         const distillActions = h('div', 'board-actions');
@@ -190,7 +205,7 @@ export class BoardView {
         this.updateTaint();
     }
 
-    private ensureCells(grid: HTMLElement, cells: CellButton[], n: number, onClick: (r: number, c: number) => void,
+    private ensureCells(grid: HTMLElement, cells: CellButton[], n: number, onClick: (r: number, c: number, e: MouseEvent) => void,
         onDbl?: (r: number, c: number) => void): void {
         if (cells.length === n * n) return;
         grid.innerHTML = '';
@@ -200,7 +215,9 @@ export class BoardView {
             for (let c = 0; c < n; c++) {
                 const btn = h('button', 'board-cell');
                 btn.type = 'button';
-                btn.addEventListener('click', () => onClick(r, c));
+                btn.dataset.r = String(r);
+                btn.dataset.c = String(c);
+                btn.addEventListener('click', e => onClick(r, c, e));
                 if (onDbl) btn.addEventListener('dblclick', () => onDbl(r, c));
                 grid.appendChild(btn);
                 cells.push({ btn, key: '\u0000' });
@@ -211,7 +228,10 @@ export class BoardView {
     private updateEssenceBoard(): void {
         const grid = essenceBoard.getGrid();
         const n = grid.length;
-        this.ensureCells(this.essenceGrid, this.essenceCells, n, (r, c) => this.onEssenceClick(r, c));
+        // Maus/Touch laufen über ChainDragInput; der click-Handler bedient nur noch die Tastatur (detail 0)
+        this.ensureCells(this.essenceGrid, this.essenceCells, n, (r, c, e) => {
+            if (e.detail === 0) this.onEssenceClick(r, c);
+        });
         for (let r = 0; r < n; r++) {
             for (let c = 0; c < n; c++) {
                 const cell = this.essenceCells[r * n + c];

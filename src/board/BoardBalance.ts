@@ -24,7 +24,10 @@ const BOARD_DEFAULTS = {
     'essence.size': 5,                   // Kantenlänge des Essenzbretts (Felder pro Zeile/Spalte)
     'essence.chainLength': 3,            // Anzahl markierter Felder, ab der eine Kette ausgewertet wird
     'essence.colorYield': 1,             // Ertrag (Essenzen) pro Farbfeld einer gültigen Kette
-    'essence.aetherYield': 0,            // Ertrag pro Äther-Feld (Joker) einer gültigen Kette
+    // ANNAHME(I-07): Äther wird gesammelt (1 je Feld) und landet im Vorrat; in die Destillation kommt er weiter nicht
+    // (distill.allowAether = 0), er ist Reserve für spätere Verwendung. Alternative wie im ersten IncreMagic:
+    // Äther gibt nichts selbst, erhöht aber den Ertrag der anderen Felder der Kette.
+    'essence.aetherYield': 1,            // Ertrag pro Äther-Feld (Joker) einer gültigen Kette
     'essence.aetherCleansVoid': 1,       // Reine Äther-Kette: so viele benachbarte Schwarz-Felder werden aufgelöst
 
     // Lange Ketten (Forschung „Lange Ketten“ erhöht chainLengthExtra)
