@@ -131,6 +131,40 @@ class EssenceBoardImpl {
 
         const cells = this.selection;
         this.selection = [];
+        const result = this.resolveChain(cells);
+        this.emit();
+        return result;
+    }
+
+    /**
+     * Spielt eine Kette direkt, ohne die Markierung des Spielers zu berühren (für Werkstatt-Golems).
+     * Erwartet chainLength() zusammenhängende, nicht-schwarze Felder; sonst null (keine Änderung).
+     */
+    playChain(cells: Pos[]): ChainResult | null {
+        this.ensureSize();
+        if (cells.length !== chainLength()) return null;
+        if (cells.some(p => !this.inBounds(p.r, p.c) || this.grid[p.r][p.c] === VOID_ID)) return null;
+        if (new Set(cells.map(p => `${p.r},${p.c}`)).size !== cells.length) return null;
+        if (!this.isConnected(cells)) return null;
+        // Markierung des Spielers bleibt, außer sie überschneidet sich mit der gespielten Kette
+        if (this.selection.some(s => cells.some(p => p.r === s.r && p.c === s.c))) this.selection = [];
+        const result = this.resolveChain(cells);
+        this.emit();
+        return result;
+    }
+
+    /** Erste gültige Kette in Lesereihenfolge (so spielt ein einfacher Werkstatt-Golem), sonst null. */
+    findFirstValidChain(): Pos[] | null {
+        let found: Pos[] | null = null;
+        const n = this.grid.length;
+        this.enumerateChains(1, cells => {
+            found = cells.map(i => ({ r: Math.floor(i / n), c: i % n }));
+        });
+        return found;
+    }
+
+    /** Wertet eine Kette aus: gültig → Ertrag + neu würfeln. Ruft emit() NICHT auf. */
+    private resolveChain(cells: Pos[]): ChainResult {
         const essences = cells.map(p => this.grid[p.r][p.c]);
         const result: ChainResult = { valid: isValidChain(essences), cells, essences, yields: {}, cleansedVoid: [] };
 
@@ -147,7 +181,6 @@ class EssenceBoardImpl {
             for (const p of result.cleansedVoid) this.grid[p.r][p.c] = rollCell();
             for (const [id, n] of Object.entries(result.yields)) essenceStore.add(id, n);
         }
-        this.emit();
         return result;
     }
 
@@ -174,6 +207,11 @@ class EssenceBoardImpl {
      * Ungültige Teilmengen werden früh abgeschnitten (doppelte Farbe bleibt doppelt).
      */
     countValidChains(limit: number = Infinity): number {
+        return this.enumerateChains(limit);
+    }
+
+    /** Durchläuft gültige Ketten (als Zell-Indizes r·n+c); onFound für jede neue. Gibt die Anzahl zurück. */
+    private enumerateChains(limit: number, onFound?: (cells: number[]) => void): number {
         this.ensureSize();
         const n = this.grid.length;
         const k = chainLength();
@@ -187,6 +225,7 @@ class EssenceBoardImpl {
                 if (!seen.has(key)) {
                     seen.add(key);
                     count++;
+                    onFound?.(cells);
                 }
                 return;
             }
@@ -244,6 +283,26 @@ class EssenceBoardImpl {
 
     private inBounds(r: number, c: number): boolean {
         return r >= 0 && c >= 0 && r < this.grid.length && c < (this.grid[r]?.length ?? 0);
+    }
+
+    /** true, wenn die Felder orthogonal zusammenhängen. */
+    private isConnected(cells: Pos[]): boolean {
+        if (cells.length === 0) return false;
+        const key = (p: Pos) => `${p.r},${p.c}`;
+        const all = new Map(cells.map(p => [key(p), p]));
+        const seen = new Set([key(cells[0])]);
+        const stack = [cells[0]];
+        while (stack.length) {
+            const p = stack.pop()!;
+            for (const d of DIRS) {
+                const k = `${p.r + d.r},${p.c + d.c}`;
+                if (all.has(k) && !seen.has(k)) {
+                    seen.add(k);
+                    stack.push(all.get(k)!);
+                }
+            }
+        }
+        return seen.size === cells.length;
     }
 
     /** Hält nur die zusammenhängende Gruppe um das älteste markierte Feld. */

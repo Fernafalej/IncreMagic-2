@@ -6,9 +6,20 @@
  * Upgrades jeden Wert per `setModifier()` verändern, ohne Code anzufassen.
  *
  * Neue Essenzfarbe freischalten = Eintrag in `Essences.ts` + Gewicht `essence.weight.<id>` hier.
+ *
+ * Weitere Module bringen ihre Zahlen in eigenen Dateien mit (je ein Präfix) und werden unten
+ * eingemischt — so bleibt EINE Parameter-Schicht (param/setModifier) für das ganze Spiel:
+ *   rune.*      → src/runes/RuneBalance.ts
+ *   research.*  → src/research/workshop/ResearchBalance.ts
+ *   golem.*     → src/golems/workshop/GolemBalance.ts
+ *   ring.*      → src/world/ring/RingBalance.ts
  */
+import { RUNE_BALANCE } from '../runes/RuneBalance.js';
+import { RESEARCH_BALANCE } from '../research/workshop/ResearchBalance.js';
+import { GOLEM_BALANCE } from '../golems/workshop/GolemBalance.js';
+import { RING_BALANCE } from '../world/ring/RingBalance.js';
 
-const BALANCE_DEFAULTS = {
+const BOARD_DEFAULTS = {
     // ── Essenzbrett ──────────────────────────────────────────────
     'essence.size': 5,                   // Kantenlänge des Essenzbretts (Felder pro Zeile/Spalte)
     'essence.chainLength': 3,            // Anzahl markierter Felder, ab der eine Kette ausgewertet wird
@@ -56,7 +67,15 @@ const BALANCE_DEFAULTS = {
     // ── Taint: Anteil am Gesamt-Taint ────────────────────────────
     'taint.totalShare.essence': 1.0,     // Anteil des Essenzbrett-Taints, der in den Gesamt-Taint fließt
     'taint.totalShare.distill': 1.0,     // Anteil des Destillations-Taints
-    'taint.totalShare.rune': 1.0,        // Anteil des Runen-Taints (Runen noch ohne Auslöser)
+    'taint.totalShare.rune': 1.0,        // Anteil des Runen-Taints
+};
+
+const BALANCE_DEFAULTS = {
+    ...BOARD_DEFAULTS,
+    ...RUNE_BALANCE,
+    ...RESEARCH_BALANCE,
+    ...GOLEM_BALANCE,
+    ...RING_BALANCE,
 };
 
 /** Flacher Parameter-Schlüssel, z. B. 'essence.size' oder 'essence.weight.fire'. */
