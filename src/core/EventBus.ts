@@ -10,7 +10,9 @@ export type GameEvent =
     | { type: 'RESEARCH_UNLOCKED'; nodeId: string }
     | { type: 'DIMENSION_READY' }
     | { type: 'MANUAL_ACTION'; actionType: string }
-    | { type: 'LORE_UNLOCK'; entryId: string };
+    | { type: 'LORE_UNLOCK'; entryId: string }
+    // Board-Taint (Werkstatt) — getrennt vom Welt-Event TAINT_RISING
+    | { type: 'BOARD_TAINT'; stage: 'essence' | 'distill' | 'rune'; value: number };
 
 type EventType = GameEvent['type'];
 type HandlerFor<T extends EventType> = (event: Extract<GameEvent, { type: T }>) => void;

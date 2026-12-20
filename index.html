@@ -797,27 +797,349 @@
       .save-panel-status--error {
         color: #c84040;
       }
+      /* ===== Tabs: Werkstatt | Welt ===== */
+      .view--hidden {
+        display: none !important;
+      }
+
+      #world-view {
+        position: absolute;
+        inset: 0;
+      }
+
+      .tab-bar {
+        position: absolute;
+        top: 3.4rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        display: flex;
+        gap: 0.25rem;
+        padding: 0.2rem;
+        background: rgba(26, 18, 8, 0.82);
+        border: 1px solid #5a3e1b;
+        border-radius: 6px;
+        backdrop-filter: blur(3px);
+      }
+
+      .tab-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: #8b6a30;
+        font-family: monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 0.3rem 0.9rem;
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+      }
+
+      .tab-btn:hover {
+        color: #e8c87a;
+      }
+
+      .tab-btn--active {
+        border-color: #c8960c;
+        color: #e8c87a;
+        background: rgba(90, 62, 27, 0.45);
+      }
+
+      /* ===== Werkstatt ===== */
+      #workshop-view {
+        position: absolute;
+        top: 6.2rem;
+        bottom: 3.6rem;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(980px, calc(100vw - 2rem));
+        z-index: 10;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #5a3e1b transparent;
+        --board-cell: 46px;
+      }
+
+      .board-view {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .board-row {
+        display: grid;
+        gap: 0.6rem;
+      }
+
+      .board-row--top {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .board-row--bottom {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+
+      /* Taint noch unerforscht (taintInsight 0): nur Vorrat und Lager */
+      .board-row--bottom.board-row--no-taint {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      /* hidden-Attribut gewinnt immer gegen display-Regeln der Werkstatt */
+      .board-view [hidden] {
+        display: none !important;
+      }
+
+      @media (max-width: 760px) {
+        .board-row--top,
+        .board-row--bottom,
+        .board-row--bottom.board-row--no-taint {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .board-panel {
+        background: rgba(26, 18, 8, 0.82);
+        border: 1px solid #5a3e1b;
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        backdrop-filter: blur(3px);
+        color: #c8a96e;
+        font-size: 0.82rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .board-panel--small {
+        align-items: stretch;
+      }
+
+      .board-section-title {
+        align-self: stretch;
+        font-size: 0.68rem;
+        letter-spacing: 0.18em;
+        color: #7a6040;
+        text-transform: uppercase;
+        border-bottom: 1px solid #3a2a10;
+        padding-bottom: 0.35rem;
+      }
+
+      .board-hint {
+        align-self: stretch;
+        font-size: 0.68rem;
+        color: #5a4020;
+        line-height: 1.4;
+      }
+
+      .board-grid {
+        display: grid;
+        gap: 4px;
+        padding: 6px;
+        background: rgba(16, 10, 4, 0.6);
+        border: 1px solid #3a2a10;
+        border-radius: 6px;
+      }
+
+      .board-grid--shake {
+        animation: board-shake 0.3s;
+      }
+
+      @keyframes board-shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+      }
+
+      .board-cell {
+        width: var(--board-cell);
+        height: var(--board-cell);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(42, 31, 14, 0.7);
+        border: 1px solid #3a2a10;
+        border-radius: 5px;
+        cursor: pointer;
+        padding: 0;
+        transition: border-color 0.12s, background 0.12s, transform 0.12s;
+      }
+
+      .board-cell:hover {
+        border-color: #8b6a30;
+      }
+
+      .board-cell svg {
+        display: block;
+        pointer-events: none;
+      }
+
+      .board-cell--selected {
+        border-color: #4ecdc4;
+        background: rgba(78, 205, 196, 0.18);
+        box-shadow: 0 0 8px rgba(78, 205, 196, 0.55);
+        transform: scale(1.05);
+      }
+
+      .board-cell--void {
+        cursor: not-allowed;
+        background: rgba(10, 6, 4, 0.8);
+      }
+
+      .board-cell--empty {
+        background: rgba(26, 18, 8, 0.5);
+      }
+
+      .board-cell--storable:not(.board-cell--selected) {
+        border-color: #7a5a1a;
+        box-shadow: inset 0 0 6px rgba(200, 150, 12, 0.35);
+      }
+
+      .board-status {
+        min-height: 1.1rem;
+        font-size: 0.72rem;
+        text-align: center;
+        color: #8b6a30;
+      }
+
+      .board-status--good { color: #4ecdc4; }
+      .board-status--bad { color: #c86050; }
+      .board-status--warn { color: #c8960c; }
+      .board-status--muted { color: #5a4020; font-style: italic; }
+
+      .board-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.8rem;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .board-action-group {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .board-btn {
+        background: rgba(42, 31, 14, 0.7);
+        border: 1px solid #5a3e1b;
+        border-radius: 4px;
+        color: #c8a96e;
+        font-family: monospace;
+        font-size: 0.76rem;
+        padding: 0.3rem 0.6rem;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 0.15s, color 0.15s, opacity 0.15s;
+      }
+
+      .board-btn:hover:not(:disabled) {
+        border-color: #c8960c;
+        color: #e8c87a;
+      }
+
+      .board-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .board-btn--taint {
+        border-color: #6a3a20;
+      }
+
+      .board-btn--taint:hover:not(:disabled) {
+        border-color: #c86050;
+        color: #f08060;
+      }
+
+      .board-btn-hint {
+        font-size: 0.64rem;
+        color: #7a5040;
+      }
+
+      .board-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .board-list-row {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.22rem 0;
+        border-bottom: 1px solid #2a1e0e;
+      }
+
+      .board-list-row:last-child {
+        border-bottom: none;
+      }
+
+      .board-list-row--taint {
+        grid-template-columns: 1fr auto;
+      }
+
+      .board-list-row--total {
+        border-top: 1px solid #3a2a10;
+        color: #e8c87a;
+      }
+
+      /* Taint-Wirkung (Erkenntnis-Stufe 3) */
+      .board-list-row--effect {
+        color: #c08a7a;
+        font-style: italic;
+      }
+
+      .board-list-name {
+        font-size: 0.76rem;
+        color: #c8a96e;
+      }
+
+      .board-list-value {
+        font-size: 0.85rem;
+        color: #e8c87a;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .board-empty {
+        color: #4a3820;
+        font-size: 0.74rem;
+        font-style: italic;
+        padding: 0.2rem 0;
+      }
     </style>
   </head>
   <body>
-    <!-- Ressourcen-Kreise Canvas -->
-    <canvas id="game-canvas"></canvas>
+    <!-- Welt-Ansicht (bisheriges Golem-UI) — wird per Tab ein-/ausgeblendet -->
+    <div id="world-view">
+      <!-- Ressourcen-Kreise Canvas -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Linke Spalte: HUD + ScribeList + SavePanel -->
+      <div id="left-column">
+        <div id="hud-container"></div>
+        <div id="scribe-list-container"></div>
+        <div id="save-panel-container"></div>
+      </div>
+
+      <!-- Rechte Spalte: GolemPanel + OrderQueue -->
+      <div id="right-column">
+        <div id="golem-container"></div>
+        <div id="order-queue-container"></div>
+      </div>
+    </div>
 
     <!-- Spieltitel -->
     <div id="game-title">✦ INCREMAGIC ✦</div>
 
-    <!-- Linke Spalte: HUD + ScribeList + SavePanel -->
-    <div id="left-column">
-      <div id="hud-container"></div>
-      <div id="scribe-list-container"></div>
-      <div id="save-panel-container"></div>
-    </div>
+    <!-- Tab-Leiste oben mittig: Werkstatt | Welt -->
+    <div id="tab-bar"></div>
 
-    <!-- Rechte Spalte: GolemPanel + OrderQueue -->
-    <div id="right-column">
-      <div id="golem-container"></div>
-      <div id="order-queue-container"></div>
-    </div>
+    <!-- Werkstatt-Ansicht: Essenzbrett, Destillation, Vorrat, Lager, Taint -->
+    <div id="workshop-view"></div>
 
     <!-- Debug-Info unten Mitte (klein) -->
     <div id="debug">Initialisiere...</div>

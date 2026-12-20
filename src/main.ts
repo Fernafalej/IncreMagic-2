@@ -16,8 +16,11 @@ import { ScribeListPanel } from './ui/panels/ScribeListPanel.js';
 import { golemManager } from './golems/GolemManager.js';
 import { createOrder } from './golems/OrderSystem.js';
 import { saveManager } from './saves/SaveManager.js';
+import { BoardView } from './ui/BoardView.js';
+import { TabBar } from './ui/TabBar.js';
 import './golems/ScribeGolem.js'; // Singleton initialisieren — läuft dann via Ticker
 import './world/HarvestArea.js';  // HarvestArea-Singleton initialisieren
+import { distillBoard } from './board/index.js';
 
 // --- Spielstand laden (HarvestAreas VOR GolemPools) ---
 const hasSave = saveManager.load();
@@ -45,6 +48,11 @@ if (hasSave) {
     golemManager.assignPool('wood-gatherer', createOrder('HARVEST', 'wood', 0, 5));
 }
 
+// --- Werkstatt: Destillation jeden Tick aus dem Essenz-Vorrat nachfüllen ---
+ticker.register(() => {
+    distillBoard.refill();
+});
+
 // --- Autosave alle 5 Sekunden ---
 setInterval(() => {
     saveManager.save();
@@ -65,8 +73,14 @@ eventBus.on('RESEARCH_UNLOCKED', (event) => {
 
 // --- UI initialisieren ---
 
-// 1. ResourceCircleView als Panel
+// 1. ResourceCircleView als Panel (hängt sich an <body>; danach in die Welt-Ansicht verschieben)
+const worldView = document.getElementById('world-view') as HTMLElement | null;
+const lastBeforeCircles = document.body.lastElementChild;
 new ResourceCircleView();
+const circlePanel = document.body.lastElementChild as HTMLElement | null;
+if (worldView && circlePanel && circlePanel !== lastBeforeCircles) {
+    worldView.appendChild(circlePanel);
+}
 
 // 2. HUD im Container
 const hudContainer = document.getElementById('hud-container') as HTMLElement | null;
@@ -106,6 +120,19 @@ if (scribeListContainer) {
     new ScribeListPanel(scribeListContainer);
 } else {
     console.error('[IncreMagic] ScribeListPanel-Container #scribe-list-container nicht gefunden.');
+}
+
+// 7. Werkstatt (Essenzbrett + Destillation) und Tab-Leiste
+const workshopView = document.getElementById('workshop-view') as HTMLElement | null;
+const tabBarContainer = document.getElementById('tab-bar') as HTMLElement | null;
+if (workshopView && worldView && tabBarContainer) {
+    new BoardView(workshopView);
+    new TabBar(tabBarContainer, [
+        { id: 'workshop', labelKey: 'ui.tab.workshop', views: [workshopView] },
+        { id: 'world', labelKey: 'ui.tab.world', views: [worldView] },
+    ], 'workshop');
+} else {
+    console.error('[IncreMagic] Werkstatt-/Tab-Container nicht gefunden.');
 }
 
 // --- Debug-UI (klein, Ecke) ---

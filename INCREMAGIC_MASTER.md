@@ -14,6 +14,8 @@ Römerzeit-Magier, in eine Taschendimension verbannt. Du erschaffst Golems, schi
 
 ## 2. Kern-Mechaniken
 
+**Phase 1 — Werkstatt** (Start): Essenzbrett (Don't Play Me-Regeln) → Essenzen → Destillation (Merge, je 3 gleiche → Stufe +1) → Destillate → (später) Runen als Material für Forschung. Board-Taint steigt bei Verschwendung, je Stufe + gesamt. → `specs/BOARD_SPEC.md`
+
 **Golems** ernten Ressourcen oder produzieren (verbrauchen Ressourcen).
 **Erntegebiete:** Jeder Golem-Pool hat einen eigenen `harvest_radius` der automatisch wächst wenn die lokale Ressourcendichte unter einen Schwellwert fällt. Bei kritischem WorldMana schrumpft der Radius. Die Verwüstung breitet sich zwangsläufig aus. Details → `AREA_SPEC.md`
 **Logistisches Wachstum:** Alle Ressourcen und WorldMana haben einen Deckel — Wachstum ist am stärksten bei halber Kapazität. Details → `AREA_SPEC.md`
@@ -60,6 +62,8 @@ Römerzeit-Magier, in eine Taschendimension verbannt. Du erschaffst Golems, schi
 ```
 incremagic/
 ├── src/
+│   ├── board/          → BOARD_SPEC.md (Phase 1, Balance in BoardBalance.ts)
+│   ├── i18n/           → I18N_SPEC.md
 │   ├── core/           → CORE_SPEC.md
 │   ├── resources/      → RESOURCE_SPEC.md, BREATH_SPEC.md
 │   ├── golems/         → GOLEM_SPEC.md
@@ -129,6 +133,8 @@ Erdtöne (Ocker, Lehm, Dunkelbraun) + Runen-Glühen (Türkis/Amber). Keine harte
 - [ ] Taint-Runs: eigene Spielregeln
 - [ ] Balance: WorldMana-Schwellenwerte, Sigmoid-Parameter
 - [ ] Ink: genaue Produktionskette
+- [ ] Runen aus Destillaten: A Dreiklang oder B Rezept-Verhältnis
+- [ ] Wofür der gemeinsame Board-Taint-Zähler genutzt wird
 - [ ] AREA_SPEC: Balance EXPANSION_RATE vs. growth_rate (Playtesting)
 - [ ] TEMPERATURE_SPEC: Nachheizen als Aktivmechanik oder passiv?
 - [ ] BREATH_SPEC: Name für Membran-Golem (Lateinisch?)
