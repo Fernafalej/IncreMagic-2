@@ -1,6 +1,9 @@
 {
   "ui.tab.workshop": "Workshop",
   "ui.tab.world": "World",
+  "ui.tab.research": "Research",
+  "ui.tab.golems": "Golems",
+  "ui.tab.ring": "Ring World",
   "ui.tab.label": "Choose view",
 
   "board.title": "Workshop",

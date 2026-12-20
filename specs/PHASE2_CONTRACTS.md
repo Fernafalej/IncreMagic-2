@@ -25,8 +25,10 @@ runeForge.strategy(): RuneForgeStrategy         // folgt param('rune.strategy') 
 runeForge.preview(input: ForgeInput): ForgePreview
 runeForge.forge(input: ForgeInput): ForgeResult // nimmt Destillate aus essenceStore.distillates, Taint → taint.add('rune', …)
 runeForge.kinds(): RuneKindDef[]
-runeState.serialize/deserialize/reset/onChange
+runeState.serialize(): RuneSave / deserialize / reset / onChange   // onChange feuert auch bei Varianten-Wechsel
+runeStore.total(kind?); runeForge.hasInput(input)
 ```
+Details: `specs/RUNE_SPEC.md`.
 View: `src/ui/RuneForgeView.ts` (Waagschale/Dreiklang je nach Strategie, Runenlager).
 
 ## 2. Werkstatt-Forschung — `src/research/workshop/` (research-dev)
@@ -35,7 +37,11 @@ Typen: `ResearchTypes.ts`. Daten: `ResearchDefs.ts`. Export `src/research/worksh
 workshopResearch.all(): ResearchDef[]; isVisible(id); isDone(id); canBuy(id); buy(id): boolean
 workshopResearch.hasFlag(flag: ResearchFlag): boolean      // 'golems', 'gate'
 workshopResearch.serialize/deserialize/reset/onChange      // deserialize setzt alle Modifikatoren neu
+workshopResearch.tick(dt)                                  // Reinigung
+workshopResearch.cost(id); missingRequirements(id); choiceOptions(id); choice(id); setChoice(id, v|null)
 ```
+Details: `specs/RESEARCH2_SPEC.md`. IDs: calmMix, sieve, longChains, biggerFlask, targetedRefill, insight1–3, purification, golemcraft, gate, selectiveHarvest.
+Essenzbrett zusätzlich: `tick(dt)`, `canConfirm()`, `confirmChain()`, `isFreeReshuffleReady()`; Taint: `reduce(stage, amount)`.
 Erste Forschungen: Ruhiges Mischen, Sieb, Lange Ketten, Größerer Kolben, Gezieltes Nachfüllen, Reinigung, Golemkunst, Pforte,
 Taint-Erkenntnis I–III (setzen `taint.insight`). Eingriffe in `EssenceBoard.ts`/`DistillBoard.ts`, die Forschungs-Effekte brauchen,
 gehören research-dev. View: `src/ui/ResearchView.ts`.
@@ -45,13 +51,15 @@ Typen: `GolemTypes.ts`. Export `src/golems/workshop/index.ts`:
 ```ts
 golemWorkshop.kinds(): GolemKindDef[]            // aus runeForge.kinds() abgeleitet (A: eine Art)
 golemWorkshop.canCraft(kind) / craft(kind): boolean   // braucht workshopResearch.hasFlag('golems'), zahlt runeStore.pay
-golemWorkshop.count(task?) / assign(kind, from: GolemTask, to: GolemTask, n): boolean   // 'world' braucht hasFlag('gate')
+golemWorkshop.count(task?, kind?, resourceId?) / assign(kind, from: GolemSlot, to: GolemSlot, n = 1): boolean
+//   GolemSlot = 'idle' | 'essence' | `world:${resourceId}`; Ziel 'world:*' braucht hasFlag('gate')
+golemWorkshop.setFlagSource(fn?) / setMaterialStore(store?)
 golemWorkshop.tick(dt)                           // Werkstatt-Golems: essenceBoard.findFirstValidChain() + playChain(), nie neu mischen
 golemWorkshop.workforceFor(resourceId): Workforce | null  // für ringWorld.setWorkforce
 golemWorkshop.serialize/deserialize/reset/onChange
 ```
 Essenzbrett-Hilfen (schon vorhanden): `essenceBoard.findFirstValidChain(): Pos[] | null`, `essenceBoard.playChain(cells): ChainResult | null`.
-View: `src/ui/GolemWorkshopView.ts`.
+View: `src/ui/GolemWorkshopView.ts`. Details: `specs/GOLEM2_SPEC.md`.
 
 ## 4. Ringwelt — `src/world/ring/` (world-dev)
 Typen: `RingTypes.ts` (`RingWorldApi`). Export `src/world/ring/index.ts`: `ringWorld: RingWorldApi`.
@@ -59,5 +67,8 @@ Formeln aus dem Konzept: A(r)=π(2r+1); Cap=K(r)·A(r); dS/dt = g·M·(S+ε·Cap
 Ernte von innen nach außen mit Schonungsgrenze θ. Abhängigkeiten zwischen Ressourcen über M (z. B. Holz ← Wasser).
 Altes `HarvestArea` bleibt vorerst unangetastet. View: `src/ui/RingWorldView.ts` (Ringe, Füllstand S/Cap, Arbeitsring-Marker).
 
-## 5. Integration (Orchestrator)
-`main.ts` (Ticker, Views, Tabs), `index.html` (Container), `SaveManager.ts` (Felder `runes`, `research2`, `golems2`, `ringWorld`).
+## 5. Integration (Orchestrator) — umgesetzt
+- `src/core/Phase2Wiring.ts`: `wirePhase2()` (Wachstumsfaktor = WorldMana, Ernte → Welt-Ressourcen, Material-Lager für Golems), `tickPhase2(dt)` (Essenzbrett, Forschung, Golems, Ringwelt), `offlinePhase2(s)`.
+- `main.ts`: Tabs Werkstatt (inkl. Runenschmiede) | Forschung | Golems (ab Flag 'golems') | Ringwelt (ab Flag 'gate') | Welt; `TabBar.setVisible(id, bool)`.
+- `SaveManager.ts`: Felder `runes`, `research2`, `ringWorld`, `golems2` (in dieser Lade-Reihenfolge).
+- Offene Annahmen: `ANNAHMEN.md`.

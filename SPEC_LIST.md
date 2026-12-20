@@ -4,6 +4,11 @@
 | SPEC | Spezialist | Inhalt |
 |------|-----------|--------|
 | `specs/BOARD_SPEC.md` | `board-dev` + `ui-dev` | Essenzbrett, Destillation (Merge), Board-Taint, Balance-/Modifier-Schicht |
+| `specs/PHASE2_CONTRACTS.md` | alle | Schnittstellen Runen · Forschung · Golems · Ringwelt, Regeln |
+| `specs/RUNE_SPEC.md` | `rune-dev` | Runenschmiede A/B, Runenlager |
+| `specs/RESEARCH2_SPEC.md` | `research-dev` | Werkstatt-Forschung mit Runen |
+| `specs/GOLEM2_SPEC.md` | `golem-dev` | Werkstatt-Golems, Arten, Zuordnung |
+| `specs/RING_SPEC.md` | `world-dev` | Ringwelt: Nachwuchs, Laufwege, Ernte |
 | `specs/CORE_SPEC.md` | `core-dev` | GameState, Ticker, EventBus, OfflineCalc, SaveManager |
 | `specs/RESOURCE_SPEC.md` | `resource-dev` | Ressourcen, Produktionsformel, WorldMana, Flüchtigkeit, Krüge |
 | `specs/GOLEM_SPEC.md` | `golem-dev` | GolemFactory, GolemManager, Pools, Ernte, Produktion, idle-golem |

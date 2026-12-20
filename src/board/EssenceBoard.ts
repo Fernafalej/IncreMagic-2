@@ -187,6 +187,7 @@ class EssenceBoardImpl {
 
     /** Erste gültige Kette in Lesereihenfolge (so spielt ein einfacher Werkstatt-Golem), sonst null. */
     findFirstValidChain(): Pos[] | null {
+        this.ensureSize(); // vor dem Lesen der Größe (Brett wird beim ersten Zugriff angelegt)
         let found: Pos[] | null = null;
         const n = this.grid.length;
         this.enumerateChains(1, cells => {

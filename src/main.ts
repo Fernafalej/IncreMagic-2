@@ -21,6 +21,15 @@ import { TabBar } from './ui/TabBar.js';
 import './golems/ScribeGolem.js'; // Singleton initialisieren — läuft dann via Ticker
 import './world/HarvestArea.js';  // HarvestArea-Singleton initialisieren
 import { distillBoard } from './board/index.js';
+import { RuneForgeView } from './ui/RuneForgeView.js';
+import { ResearchView } from './ui/ResearchView.js';
+import { GolemWorkshopView } from './ui/GolemWorkshopView.js';
+import { RingWorldView } from './ui/RingWorldView.js';
+import { workshopResearch } from './research/workshop/index.js';
+import { wirePhase2, tickPhase2 } from './core/Phase2Wiring.js';
+
+// Phase 2 verdrahten, bevor der Spielstand geladen wird (Offline-Ernte braucht das Ernte-Ziel)
+wirePhase2();
 
 // --- Spielstand laden (HarvestAreas VOR GolemPools) ---
 const hasSave = saveManager.load();
@@ -49,8 +58,9 @@ if (hasSave) {
 }
 
 // --- Werkstatt: Destillation jeden Tick aus dem Essenz-Vorrat nachfüllen ---
-ticker.register(() => {
+ticker.register((delta) => {
     distillBoard.refill();
+    tickPhase2(delta);
 });
 
 // --- Autosave alle 5 Sekunden ---
@@ -122,15 +132,37 @@ if (scribeListContainer) {
     console.error('[IncreMagic] ScribeListPanel-Container #scribe-list-container nicht gefunden.');
 }
 
-// 7. Werkstatt (Essenzbrett + Destillation) und Tab-Leiste
+// 7. Werkstatt (Essenzbrett + Destillation + Runenschmiede), Forschung, Golems, Ringwelt und Tab-Leiste
 const workshopView = document.getElementById('workshop-view') as HTMLElement | null;
+const researchView = document.getElementById('research-view') as HTMLElement | null;
+const golemView = document.getElementById('golems-view') as HTMLElement | null;
+const ringView = document.getElementById('ring-view') as HTMLElement | null;
 const tabBarContainer = document.getElementById('tab-bar') as HTMLElement | null;
-if (workshopView && worldView && tabBarContainer) {
+if (workshopView && worldView && researchView && golemView && ringView && tabBarContainer) {
     new BoardView(workshopView);
-    new TabBar(tabBarContainer, [
+    // ANNAHME(I-04): Runenschmiede im Werkstatt-Tab unter Vorrat/Lager, kein eigener Tab.
+    const runeContainer = document.createElement('div');
+    runeContainer.className = 'phase2-section';
+    workshopView.appendChild(runeContainer);
+    new RuneForgeView(runeContainer);
+    new ResearchView(researchView);
+    new GolemWorkshopView(golemView);
+    new RingWorldView(ringView);
+    const tabBar = new TabBar(tabBarContainer, [
         { id: 'workshop', labelKey: 'ui.tab.workshop', views: [workshopView] },
+        { id: 'research', labelKey: 'ui.tab.research', views: [researchView] },
+        { id: 'golems', labelKey: 'ui.tab.golems', views: [golemView] },
+        { id: 'ring', labelKey: 'ui.tab.ring', views: [ringView] },
         { id: 'world', labelKey: 'ui.tab.world', views: [worldView] },
     ], 'workshop');
+    // ANNAHME(I-03): Golem-Tab erst nach „Golemkunst“, Ringwelt-Tab erst nach „Pforte“ sichtbar.
+    // ANNAHME(I-05): Der alte Welt-Tab (bisheriges Golem-UI mit HarvestArea) bleibt vorerst unverändert sichtbar.
+    const updateTabs = (): void => {
+        tabBar.setVisible('golems', workshopResearch.hasFlag('golems'));
+        tabBar.setVisible('ring', workshopResearch.hasFlag('gate'));
+    };
+    updateTabs();
+    workshopResearch.onChange(updateTabs);
 } else {
     console.error('[IncreMagic] Werkstatt-/Tab-Container nicht gefunden.');
 }

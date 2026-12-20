@@ -1,8 +1,9 @@
 /* RingWorldView — Erdtöne + Runen-Glühen (MASTER §6). Farben je Ressource über --ring-color. */
-.ring-world { display: flex; flex-direction: column; gap: 0.5rem; align-items: center; }
+.ring-world { font-family: monospace; display: flex; flex-direction: column; gap: 0.5rem; align-items: center; }
 .ring-world__title { margin: 0; }
 .ring-world__switcher { display: flex; flex-wrap: wrap; gap: 0.25rem; justify-content: center; }
 .ring-world__switch {
+    font-family: inherit;
     border: 1px solid var(--ring-color); background: transparent; color: inherit;
     padding: 0.2rem 0.6rem; border-radius: 0.8rem; cursor: pointer;
 }

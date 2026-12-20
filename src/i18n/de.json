@@ -1,6 +1,9 @@
 {
   "ui.tab.workshop": "Werkstatt",
   "ui.tab.world": "Welt",
+  "ui.tab.research": "Forschung",
+  "ui.tab.golems": "Golems",
+  "ui.tab.ring": "Ringwelt",
   "ui.tab.label": "Ansicht wählen",
 
   "board.title": "Werkstatt",

@@ -24,8 +24,11 @@
 ## v0.3a — Werkstatt (Phase 1)
 
 - [x] Essenzbrett, Destillation, Board-Taint, Balance-/Modifier-Schicht, Icons mit Stufen-Zahl
-- [ ] Runen aus Destillaten (A/B offen)
-- [ ] Erste Forschungen mit Runen (nutzen `setModifier`)
+- [x] Runen aus Destillaten (A und B umschaltbar, B Standard — Entscheidung offen)
+- [x] Erste Forschungen mit Runen (nutzen `setModifier`), Taint-Erkenntnis I–III
+- [x] Golemkunst → Werkstatt-Golems; Pforte → Ringwelt (Phase 2 Grundgerüst)
+- [ ] Dennis bestätigt `ANNAHMEN.md`
+- [ ] Alten Welt-Tab/HarvestArea durch Ringwelt ersetzen (nach Bestätigung I-05)
 
 ---
 

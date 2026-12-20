@@ -14,7 +14,9 @@ Römerzeit-Magier, in eine Taschendimension verbannt. Du erschaffst Golems, schi
 
 ## 2. Kern-Mechaniken
 
-**Phase 1 — Werkstatt** (Start): Essenzbrett (Don't Play Me-Regeln) → Essenzen → Destillation (Merge, je 3 gleiche → Stufe +1) → Destillate → (später) Runen als Material für Forschung. Board-Taint steigt bei Verschwendung, je Stufe + gesamt. → `specs/BOARD_SPEC.md`
+**Phase 1 — Werkstatt** (Start): Essenzbrett (Don't Play Me-Regeln) → Essenzen → Destillation (Merge, je 3 gleiche → Stufe +1) → Destillate → Runen (Material, A Dreiklang / B Rezept-Verhältnis umschaltbar) → Werkstatt-Forschung. Board-Taint steigt bei Verschwendung, je Stufe + gesamt, sichtbar erst über Taint-Erkenntnis. → `specs/BOARD_SPEC.md`, `specs/RUNE_SPEC.md`, `specs/RESEARCH2_SPEC.md`
+
+**Phase 2 — Golems & Ringwelt:** Forschung „Golemkunst“ → Golems aus Runen, spielen zuerst das Essenzbrett; „Pforte“ → Golems sammeln in der Ringwelt (konzentrische Ringe, logistischer Nachwuchs, Laufwege). → `specs/GOLEM2_SPEC.md`, `specs/RING_SPEC.md`, Schnittstellen `specs/PHASE2_CONTRACTS.md`. Unbestätigte Annahmen: `ANNAHMEN.md`.
 
 **Golems** ernten Ressourcen oder produzieren (verbrauchen Ressourcen).
 **Erntegebiete:** Jeder Golem-Pool hat einen eigenen `harvest_radius` der automatisch wächst wenn die lokale Ressourcendichte unter einen Schwellwert fällt. Bei kritischem WorldMana schrumpft der Radius. Die Verwüstung breitet sich zwangsläufig aus. Details → `AREA_SPEC.md`

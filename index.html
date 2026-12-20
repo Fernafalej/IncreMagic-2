@@ -847,7 +847,7 @@
       }
 
       /* ===== Werkstatt ===== */
-      #workshop-view {
+      #workshop-view, #research-view, #golems-view, #ring-view {
         position: absolute;
         top: 6.2rem;
         bottom: 3.6rem;
@@ -859,6 +859,10 @@
         scrollbar-width: thin;
         scrollbar-color: #5a3e1b transparent;
         --board-cell: 46px;
+      }
+
+      .phase2-section {
+        margin-top: 0.6rem;
       }
 
       .board-view {
@@ -1135,11 +1139,16 @@
     <!-- Spieltitel -->
     <div id="game-title">✦ INCREMAGIC ✦</div>
 
-    <!-- Tab-Leiste oben mittig: Werkstatt | Welt -->
+    <!-- Tab-Leiste oben mittig: Werkstatt | Forschung | Golems | Ringwelt | Welt -->
     <div id="tab-bar"></div>
 
     <!-- Werkstatt-Ansicht: Essenzbrett, Destillation, Vorrat, Lager, Taint -->
     <div id="workshop-view"></div>
+
+    <!-- Phase 2: Forschung, Golems (nach Golemkunst), Ringwelt (nach Pforte) -->
+    <div id="research-view"></div>
+    <div id="golems-view"></div>
+    <div id="ring-view"></div>
 
     <!-- Debug-Info unten Mitte (klein) -->
     <div id="debug">Initialisiere...</div>

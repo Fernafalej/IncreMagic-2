@@ -12,6 +12,10 @@ import { harvestAreaManager } from '../world/HarvestArea.js';
 import { researchTree } from '../research/index.js';
 import { scribeList } from '../golems/ScribeList.js';
 import { boardState } from '../board/index.js';
+import { runeState } from '../runes/index.js';
+import { workshopResearch } from '../research/workshop/index.js';
+import { golemWorkshop } from '../golems/workshop/index.js';
+import { ringWorld } from '../world/ring/index.js';
 
 const SAVE_KEY = 'incremagic_save';
 const SAVE_VERSION = '0.2.1';
@@ -27,6 +31,14 @@ export interface SaveData {
     scribeTargets?: any;
     /** Werkstatt: Essenz-Vorrat, Essenzbrett, Destillation, Board-Taint */
     board?: any;
+    /** Runenlager */
+    runes?: any;
+    /** Werkstatt-Forschung (erforscht + Wahl bei Sieb/Nachfüllen) */
+    research2?: any;
+    /** Werkstatt-Golems (je Art und Aufgabe) */
+    golems2?: any;
+    /** Ringwelt-Bestände */
+    ringWorld?: any;
 }
 
 class SaveManagerImpl {
@@ -44,6 +56,10 @@ class SaveManagerImpl {
             research: researchTree.save(),
             scribeTargets: scribeList.serialize(),
             board: boardState.serialize(),
+            runes: runeState.serialize(),
+            research2: workshopResearch.serialize(),
+            golems2: golemWorkshop.serialize(),
+            ringWorld: ringWorld.serialize(),
         };
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -100,6 +116,13 @@ class SaveManagerImpl {
 
             // Werkstatt (Board) — fehlt in alten Saves → Startzustand
             boardState.deserialize(data.board);
+
+            // Phase 2 — fehlt in alten Saves → Startzustand. Reihenfolge: Forschung setzt Modifikatoren,
+            // Golems setzen danach die Ringwelt-Arbeitskraft (syncWorkforce).
+            runeState.deserialize(data.runes);
+            workshopResearch.deserialize(data.research2);
+            ringWorld.deserialize(data.ringWorld);
+            golemWorkshop.deserialize(data.golems2);
 
             console.log(`[SaveManager] Geladen. Timestamp: ${new Date(data.timestamp).toLocaleString()}`);
             return true;
@@ -159,6 +182,10 @@ class SaveManagerImpl {
     reset(): void {
         scribeList.reset();
         boardState.reset();
+        runeState.reset();
+        workshopResearch.reset();
+        ringWorld.reset();
+        golemWorkshop.reset();
         localStorage.clear();
         console.log('[SaveManager] Hard Reset. Seite wird neu geladen...');
         location.reload();
