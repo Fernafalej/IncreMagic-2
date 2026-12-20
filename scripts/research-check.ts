@@ -224,7 +224,7 @@ essenceBoard.deserialize({ grid: essenceGrid(['earth', 'water', 'fire', 'aether'
 essenceBoard.click(0, 0); essenceBoard.click(0, 1); essenceBoard.click(0, 2);
 res = essenceBoard.click(0, 3);
 check('4. Feld → automatisch gewertet', res !== null && res.valid && res.cells.length === 4);
-check('Länge 4: Ertrag ×1.5', res !== null && near(res.yields.earth, 1.5) && near(res.yields.water, 1.5) && !res.yields.aether);
+check('Länge 4: Ertrag ×1.5', res !== null && near(res.yields.earth, 1.5) && near(res.yields.water, 1.5) && near(res.yields.aether ?? 0, 1.5));
 essenceBoard.deserialize({ grid: essenceGrid(['earth', 'water', 'earth']) });
 essenceBoard.click(0, 0); essenceBoard.click(0, 1);
 res = essenceBoard.click(0, 2);
@@ -252,6 +252,7 @@ function refillCount(prefer: string | null): { earth: number; water: number } {
     essenceStore.add('water', 1000);
     // mergeCount hoch, damit nichts verschmilzt
     setModifier('test.noMerge', 'distill.mergeCount', { set: 100 });
+    setModifier('test.swapMode', 'distill.mode', { set: 0 }); // Nachfüll-Gewicht im Tausch-Modus prüfen (füllt alle Felder)
     distillBoard.refill();
     const out = { earth: 0, water: 0 };
     for (const row of distillBoard.getGrid()) for (const c of row) if (isStone(c)) out[c.essence as 'earth' | 'water']++;

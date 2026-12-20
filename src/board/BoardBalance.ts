@@ -24,7 +24,10 @@ const BOARD_DEFAULTS = {
     'essence.size': 5,                   // Kantenlänge des Essenzbretts (Felder pro Zeile/Spalte)
     'essence.chainLength': 3,            // Anzahl markierter Felder, ab der eine Kette ausgewertet wird
     'essence.colorYield': 1,             // Ertrag (Essenzen) pro Farbfeld einer gültigen Kette
-    'essence.aetherYield': 0,            // Ertrag pro Äther-Feld (Joker) einer gültigen Kette
+    // ANNAHME(I-07): Äther wird gesammelt (1 je Feld) und landet im Vorrat; in die Destillation kommt er weiter nicht
+    // (distill.allowAether = 0), er ist Reserve für spätere Verwendung. Alternative wie im ersten IncreMagic:
+    // Äther gibt nichts selbst, erhöht aber den Ertrag der anderen Felder der Kette.
+    'essence.aetherYield': 1,            // Ertrag pro Äther-Feld (Joker) einer gültigen Kette
     'essence.aetherCleansVoid': 1,       // Reine Äther-Kette: so viele benachbarte Schwarz-Felder werden aufgelöst
 
     // Lange Ketten (Forschung „Lange Ketten“ erhöht chainLengthExtra)
@@ -52,7 +55,16 @@ const BOARD_DEFAULTS = {
     'distill.allowAether': 0,            // 1 = Äther darf als Stein nachgefüllt werden, 0 = nein
     'distill.stoneCost': 1,              // Essenzen, die ein nachgefüllter Stein verbraucht
     'distill.refillWeightExponent': 1,   // Nachfüll-Gewicht = Menge ^ Exponent (1 = proportional zur Menge)
-    'distill.maxCascadeSteps': 1000,     // Sicherheitsgrenze für Merge-/Nachfüll-Kaskaden pro Aktion
+    'distill.maxCascadeSteps': 1000,
+    // Spielmodus der Destillation: 0 = Tauschen (automatisch nachfüllen, Steine tauschen),
+    // 1 = Platzieren (Vorschau-Stein aus dem Vorrat, Spieler legt ihn auf ein freies Feld → Schlangen bauen).
+    // Bestätigt (Dennis, 2026-12-20): Tauschen bleibt Standard; Platzieren bleibt als Option erhalten.
+    'distill.mode': 0,
+    'distill.placeAllowSwap': 0,         // 1 = im Platzier-Modus darf zusätzlich getauscht werden
+    // ANNAHME(I-09): „Ins Lager“ hinterlässt Schlacke auf dem Feld (Abfüllen kostet Platz), 0 = aus.
+    'distill.storeLeavesSlag': 1,
+    // ANNAHME(I-10): ein Merge löst so viele orthogonal angrenzende Schlacke-Felder auf (0 = nie, nur Kolben leeren).
+    'distill.mergeCleansSlag': 1,     // Sicherheitsgrenze für Merge-/Nachfüll-Kaskaden pro Aktion
 
     // Nachfüll-Vorliebe je Essenz (Faktor auf das Nachfüll-Gewicht; Forschung „Gezieltes Nachfüllen“ erhöht eine)
     'distill.refillPref.earth': 1,

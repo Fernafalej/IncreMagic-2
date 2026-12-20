@@ -5,9 +5,7 @@
   "ui.tab.golems": "Golems",
   "ui.tab.ring": "Ring World",
   "ui.tab.label": "Choose view",
-
   "board.title": "Workshop",
-
   "board.essence.title": "Essence Board",
   "board.essence.hint": "Mark {n} adjacent cells of different colours. Aether (star) is a joker, rifts are blocked.",
   "board.essence.reshuffle": "Reshuffle",
@@ -21,7 +19,6 @@
   "board.essence.confirm": "Score chain",
   "board.essence.freeReady": "Calm mixing ready – free",
   "board.essence.freeIn": "Calm mixing again in {time}",
-
   "board.distill.title": "Distillation",
   "board.distill.hint": "Pick a stone, then tap a neighbouring cell to swap. {n} equal stones merge.",
   "board.distill.store": "To storage",
@@ -32,11 +29,9 @@
   "board.distill.noMerge": "No merge possible – empty the flask?",
   "board.distill.waiting": "The flask awaits essences …",
   "board.distill.merged": "Merged",
-
   "board.supply.title": "Supply",
   "board.storage.title": "Storage",
   "board.storage.empty": "No distillates yet",
-
   "board.taint.title": "Taint",
   "board.taint.essence": "Essence board",
   "board.taint.distill": "Distillation",
@@ -44,9 +39,7 @@
   "board.taint.total": "Total",
   "board.taint.blackChance": "Rift chance",
   "board.taint.slagChance": "Slag chance",
-
   "board.tier": "Tier {tier}",
-
   "board.essenceName.earth": "Earth",
   "board.essenceName.water": "Water",
   "board.essenceName.fire": "Fire",
@@ -55,5 +48,8 @@
   "board.essenceName.cyan": "Cyan",
   "board.essenceName.yellow": "Yellow",
   "board.essenceName.pink": "Pink",
-  "board.essenceName.slag": "Slag"
+  "board.essenceName.slag": "Slag",
+  "board.distill.hintPlace": "Tap an empty field to place the next stone there. {n} equal stones side by side merge right there – build snakes. Tap a stone to select it for storage.",
+  "board.distill.next": "Next stone",
+  "board.distill.noSpace": "No free field left – store stones or empty the flask?"
 }

@@ -17,7 +17,7 @@
  *  minStoreTier()            = round(distill.minStoreTier)              (2)
  *  aetherAllowedInDistill()  = distill.allowAether ≥ 1                  (nein)
  *  aetherCleansVoidCount()   = floor(essence.aetherCleansVoid)          (1)
- *  yieldFor(id)              = aetherYield für Joker, sonst colorYield  (0 / 1)
+ *  yieldFor(id)              = aetherYield für Joker, sonst colorYield  (1 / 1)
  *  spawnWeight(id)           = essence.weight.<id>                      (35/30/25/10)
  *  saturating(T, pMax, tH)   = pMax · T / (T + tH)       — gemeinsame Sättigungsform
  *  blackChance(T)            = saturating(T, taint.essence.pMax, taint.essence.tHalf)   (0.30 / 20)
@@ -33,6 +33,10 @@
  *  stoneCost()               = distill.stoneCost                        (1)
  *  tierValue(tier)           = mergeCount ^ (tier − 1)                  (Stufe 2 = 3 Essenzen)
  *  maxCascadeSteps()         = round(distill.maxCascadeSteps)
+ *  distillPlaceMode()        = distill.mode ≥ 1                         (ja: Platzieren)
+ *  distillSwapAllowed()      = !placeMode || distill.placeAllowSwap ≥ 1 (nein im Platzier-Modus)
+ *  storeLeavesSlag()         = distill.storeLeavesSlag ≥ 1              (ja)
+ *  mergeCleansSlagCount()    = floor(distill.mergeCleansSlag)           (1)
  *
  * Zufall: alle Zufallsentscheidungen laufen über `boardRandom()`; für Tests per `setBoardRng()` ersetzbar.
  */
@@ -119,6 +123,23 @@ export function aetherAllowedInDistill(): boolean {
 
 export function aetherCleansVoidCount(): number {
     return Math.max(0, Math.floor(param('essence.aetherCleansVoid')));
+}
+
+/** Platzier-Modus: Spieler legt einen Vorschau-Stein auf ein freies Feld (statt automatisch nachfüllen). */
+export function distillPlaceMode(): boolean {
+    return param('distill.mode') >= 1;
+}
+
+export function distillSwapAllowed(): boolean {
+    return !distillPlaceMode() || param('distill.placeAllowSwap') >= 1;
+}
+
+export function storeLeavesSlag(): boolean {
+    return param('distill.storeLeavesSlag') >= 1;
+}
+
+export function mergeCleansSlagCount(): number {
+    return Math.max(0, Math.floor(param('distill.mergeCleansSlag')));
 }
 
 export function maxCascadeSteps(): number {

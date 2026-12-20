@@ -6,13 +6,17 @@
  * - Zug: Stein wählen, dann orthogonal benachbartes Feld (Stein oder leer) → tauschen.
  * - Merge: zusammenhängende Gruppe gleicher Essenz + Stufe ≥ mergeCount()
  *   → floor(n / mergeCount) Steine der Stufe +1, Rest bleibt. Kaskaden bis stabil.
- * - Ins Lager: Stein mit Stufe ≥ minStoreTier(). Kolben leeren kostet Taint.
+ * - Ins Lager: Stein mit Stufe ≥ minStoreTier(), hinterlässt Schlacke (storeLeavesSlag). Kolben leeren kostet Taint.
+ * - Platzier-Modus (distillPlaceMode, Standard): kein automatisches Nachfüllen. Ein Vorschau-Stein („nächster“)
+ *   wird aus dem Vorrat gezogen; Spieler legt ihn auf ein freies Feld, Merges entstehen dort (Schlangen bauen).
+ *   Tauschen nur mit distill.placeAllowSwap. Ein Merge löst angrenzende Schlacke auf (mergeCleansSlagCount).
  * Brettgröße folgt param('distill.size') zur Laufzeit. Beim Verkleinern werden
  * wegfallende Steine mit ihrem Essenz-Wert in den Vorrat zurückgegeben (Schlacke verfällt).
  */
 import { collectibleEssences, getEssence } from './Essences.js';
 import {
-    aetherAllowedInDistill, boardRandom, distillBoardSize, distillFlushTaint, maxCascadeSteps,
+    aetherAllowedInDistill, boardRandom, distillBoardSize, distillFlushTaint, distillPlaceMode, distillSwapAllowed,
+    maxCascadeSteps, mergeCleansSlagCount, storeLeavesSlag,
     mergeCount, minStoreTier, pickWeighted, refillPreference, refillWeight, slagChance, stoneCost, tierValue,
 } from './BoardFormulas.js';
 import { essenceStore } from './EssenceStore.js';
@@ -42,7 +46,7 @@ export interface MergeInfo {
 }
 
 export interface MoveResult {
-    kind: 'selected' | 'deselected' | 'swapped' | 'invalid';
+    kind: 'selected' | 'deselected' | 'swapped' | 'placed' | 'invalid';
     from?: Pos;
     to?: Pos;
     merges: MergeInfo[];
@@ -50,6 +54,8 @@ export interface MoveResult {
 
 export interface DistillBoardSave {
     grid: DistillCell[][];
+    /** Platzier-Modus: gezogener, noch nicht gelegter Stein (Essenz schon aus dem Vorrat genommen). */
+    next?: DistillCell;
 }
 
 const DIRS: Pos[] = [{ r: -1, c: 0 }, { r: 1, c: 0 }, { r: 0, c: -1 }, { r: 0, c: 1 }];
@@ -65,6 +71,7 @@ export function isSlag(cell: DistillCell): cell is Slag {
 class DistillBoardImpl {
     private grid: DistillCell[][] = [];
     private selected: Pos | null = null;
+    private next: DistillCell = null;
     private busy = false;
     private listeners = new Set<() => void>();
 
@@ -106,6 +113,11 @@ class DistillBoardImpl {
         return this.grid.map(row => row.map(cell => (cell ? { ...cell } : null)));
     }
 
+    /** Platzier-Modus: nächster Stein (Vorschau) oder null, wenn der Vorrat leer ist. */
+    getNext(): DistillCell {
+        return this.next ? { ...this.next } : null;
+    }
+
     getSelected(): Pos | null {
         return this.selected ? { ...this.selected } : null;
     }
@@ -117,7 +129,9 @@ class DistillBoardImpl {
         this.busy = true;
         let changed = resized;
         try {
-            if (this.fillEmpty()) {
+            if (distillPlaceMode()) {
+                if (this.drawNext()) changed = true;
+            } else if (this.fillEmpty()) {
                 changed = true;
                 this.resolve([]);
             }
@@ -134,6 +148,17 @@ class DistillBoardImpl {
         const cell = this.grid[r][c];
         const sel = this.selected;
 
+        // Platzier-Modus: leeres Feld antippen legt den Vorschau-Stein (eine Auswahl wird dabei aufgehoben)
+        if (distillPlaceMode() && cell === null && (!sel || !distillSwapAllowed())) {
+            if (!this.next) return { kind: 'invalid', merges: [] };
+            this.grid[r][c] = this.next;
+            this.next = null;
+            this.selected = null;
+            this.drawNext();
+            const merges = this.runAction([{ r, c }]);
+            return { kind: 'placed', to: { r, c }, merges };
+        }
+
         if (!sel) {
             if (!isStone(cell)) return { kind: 'invalid', merges: [] };
             this.selected = { r, c };
@@ -146,7 +171,7 @@ class DistillBoardImpl {
             return { kind: 'deselected', merges: [] };
         }
         const adjacent = Math.abs(sel.r - r) + Math.abs(sel.c - c) === 1;
-        if (adjacent && (cell === null || isStone(cell))) {
+        if (adjacent && distillSwapAllowed() && (cell === null || isStone(cell))) {
             this.grid[r][c] = this.grid[sel.r][sel.c];
             this.grid[sel.r][sel.c] = cell;
             this.selected = null;
@@ -170,7 +195,7 @@ class DistillBoardImpl {
         const cell = this.grid[r][c];
         if (!isStone(cell) || cell.tier < minStoreTier()) return false;
         essenceStore.distillates.add(cell.essence, cell.tier, 1);
-        this.grid[r][c] = null;
+        this.grid[r][c] = storeLeavesSlag() ? { slag: true } : null;
         if (this.selected && this.selected.r === r && this.selected.c === c) this.selected = null;
         this.runAction([]);
         return true;
@@ -195,9 +220,10 @@ class DistillBoardImpl {
         return amount;
     }
 
-    /** Gibt es einen Tausch, der eine Merge-Gruppe erzeugt? */
+    /** Gibt es noch einen sinnvollen Zug? Tauschen: ein Tausch, der mergt. Platzieren: ein freies Feld. */
     hasPossibleMerge(): boolean {
         this.ensureSize();
+        if (distillPlaceMode() && !distillSwapAllowed()) return this.grid.some(row => row.some(c => c === null));
         const n = this.grid.length;
         const mc = mergeCount();
         if (this.findGroups().some(g => g.length >= mc)) return true;
@@ -225,12 +251,16 @@ class DistillBoardImpl {
     }
 
     serialize(): DistillBoardSave {
-        return { grid: this.grid.map(row => row.map(cell => (cell ? { ...cell } : null))) };
+        return {
+            grid: this.grid.map(row => row.map(cell => (cell ? { ...cell } : null))),
+            next: this.next ? { ...this.next } : null,
+        };
     }
 
     deserialize(data: Partial<DistillBoardSave> | undefined): void {
         this.grid = [];
         this.selected = null;
+        this.next = sanitizeCell(data?.next);
         if (Array.isArray(data?.grid)) {
             this.grid = data.grid.map(row => (Array.isArray(row) ? row.map(sanitizeCell) : []));
         }
@@ -269,7 +299,7 @@ class DistillBoardImpl {
                 focus = info.created;
                 continue;
             }
-            if (this.fillEmpty()) continue;
+            if (!distillPlaceMode() && this.fillEmpty()) continue;
             break;
         }
         return merges;
@@ -292,6 +322,16 @@ class DistillBoardImpl {
             }
         }
         return placed;
+    }
+
+    /** Platzier-Modus: zieht den nächsten Stein aus dem Vorrat, falls keiner bereitliegt. true = gezogen. */
+    private drawNext(): boolean {
+        if (this.next) return false;
+        const essence = this.pickRefillEssence();
+        if (!essence) return false;
+        essenceStore.take(essence, stoneCost());
+        this.next = boardRandom() < slagChance(taint.distill) ? { slag: true } : { essence, tier: 1 };
+        return true;
     }
 
     private pickRefillEssence(): string | null {
@@ -338,6 +378,7 @@ class DistillBoardImpl {
         if (this.selected && group.some(p => p.r === this.selected!.r && p.c === this.selected!.c)) {
             this.selected = null;
         }
+        this.cleanseSlagAround(group);
         return { essence: first.essence, fromTier: first.tier, groupSize: group.length, produced, created };
     }
 
@@ -401,6 +442,23 @@ class DistillBoardImpl {
             }
         }
         return order;
+    }
+
+    /** Löst bis zu mergeCleansSlagCount() an die Gruppe grenzende Schlacke-Felder auf (zeilenweise). */
+    private cleanseSlagAround(group: Pos[]): void {
+        let left = mergeCleansSlagCount();
+        if (left <= 0) return;
+        const found = new Map<string, Pos>();
+        for (const p of group) {
+            for (const d of DIRS) {
+                const q = { r: p.r + d.r, c: p.c + d.c };
+                if (this.inBounds(q.r, q.c) && isSlag(this.grid[q.r][q.c])) found.set(`${q.r},${q.c}`, q);
+            }
+        }
+        for (const q of [...found.values()].sort((a, b) => a.r - b.r || a.c - b.c)) {
+            if (left-- <= 0) break;
+            this.grid[q.r][q.c] = null;
+        }
     }
 
     private inBounds(r: number, c: number): boolean {
