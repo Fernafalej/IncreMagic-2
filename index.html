@@ -726,6 +726,14 @@
       }
 
       /* ===== Save-Panel — unten in linker Spalte ===== */
+      #save-dock {
+        position: absolute;
+        left: 1.2rem;
+        bottom: 1.2rem;
+        width: 190px;
+        z-index: 20;
+      }
+
       #save-panel-container {
         flex: 0 0 auto;
       }
@@ -847,7 +855,7 @@
       }
 
       /* ===== Werkstatt ===== */
-      #workshop-view {
+      #workshop-view, #research-view, #golems-view, #ring-view {
         position: absolute;
         top: 6.2rem;
         bottom: 3.6rem;
@@ -859,6 +867,10 @@
         scrollbar-width: thin;
         scrollbar-color: #5a3e1b transparent;
         --board-cell: 46px;
+      }
+
+      .phase2-section {
+        margin-top: 0.6rem;
       }
 
       .board-view {
@@ -1122,7 +1134,6 @@
       <div id="left-column">
         <div id="hud-container"></div>
         <div id="scribe-list-container"></div>
-        <div id="save-panel-container"></div>
       </div>
 
       <!-- Rechte Spalte: GolemPanel + OrderQueue -->
@@ -1135,11 +1146,19 @@
     <!-- Spieltitel -->
     <div id="game-title">✦ INCREMAGIC ✦</div>
 
-    <!-- Tab-Leiste oben mittig: Werkstatt | Welt -->
+    <!-- Tab-Leiste oben mittig: Werkstatt | Forschung | Golems | Ringwelt | Welt -->
     <div id="tab-bar"></div>
 
     <!-- Werkstatt-Ansicht: Essenzbrett, Destillation, Vorrat, Lager, Taint -->
     <div id="workshop-view"></div>
+
+    <!-- Phase 2: Forschung, Golems (nach Golemkunst), Ringwelt (nach Pforte) -->
+    <div id="research-view"></div>
+    <div id="golems-view"></div>
+    <div id="ring-view"></div>
+
+    <!-- Spielstand (Export/Import/Reset) — außerhalb der Tabs, immer erreichbar -->
+    <div id="save-dock"><div id="save-panel-container"></div></div>
 
     <!-- Debug-Info unten Mitte (klein) -->
     <div id="debug">Initialisiere...</div>

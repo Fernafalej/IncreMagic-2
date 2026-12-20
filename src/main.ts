@@ -21,6 +21,15 @@ import { TabBar } from './ui/TabBar.js';
 import './golems/ScribeGolem.js'; // Singleton initialisieren — läuft dann via Ticker
 import './world/HarvestArea.js';  // HarvestArea-Singleton initialisieren
 import { distillBoard } from './board/index.js';
+import { RuneForgeView } from './ui/RuneForgeView.js';
+import { ResearchView } from './ui/ResearchView.js';
+import { GolemWorkshopView } from './ui/GolemWorkshopView.js';
+import { RingWorldView } from './ui/RingWorldView.js';
+import { workshopResearch } from './research/workshop/index.js';
+import { wirePhase2, tickPhase2 } from './core/Phase2Wiring.js';
+
+// Phase 2 verdrahten, bevor der Spielstand geladen wird (Offline-Ernte braucht das Ernte-Ziel)
+wirePhase2();
 
 // --- Spielstand laden (HarvestAreas VOR GolemPools) ---
 const hasSave = saveManager.load();
@@ -35,22 +44,25 @@ if (hasSave) {
         }
     }
 } else {
-    // --- Start-Setup: 1 Golem pro Ressource (kein Ritual nötig) ---
-    // MASTER §2.1: "Spieler beginnt mit ~5 Golems (vorgegeben, kein leerer Start)"
-    // Je 1 Sammler-Golem für Erde, Wasser und Holz
+    // Bestätigt (Dennis, 2026-12-20, I-05): keine Start-Golems mehr — Golems gibt es erst nach „Golemkunst“.
+    // Der alte Start (je 1 Sammler für Erde/Wasser/Holz) bleibt als Funktion für den alten Welt-Tab erhalten.
+    void startLegacyWorldGolems;
+}
+
+/** Alter Spielstart (Welt-Tab mit HarvestArea): je 1 Sammler-Golem für Erde, Wasser, Holz. Derzeit ungenutzt. */
+function startLegacyWorldGolems(): void {
     golemManager.addToPool('earth-gatherer', '', 1);
     golemManager.assignPool('earth-gatherer', createOrder('HARVEST', 'earth', 0, 5));
-
     golemManager.addToPool('water-gatherer', '', 1);
     golemManager.assignPool('water-gatherer', createOrder('HARVEST', 'water', 0, 5));
-
     golemManager.addToPool('wood-gatherer', '', 1);
     golemManager.assignPool('wood-gatherer', createOrder('HARVEST', 'wood', 0, 5));
 }
 
 // --- Werkstatt: Destillation jeden Tick aus dem Essenz-Vorrat nachfüllen ---
-ticker.register(() => {
+ticker.register((delta) => {
     distillBoard.refill();
+    tickPhase2(delta);
 });
 
 // --- Autosave alle 5 Sekunden ---
@@ -122,15 +134,39 @@ if (scribeListContainer) {
     console.error('[IncreMagic] ScribeListPanel-Container #scribe-list-container nicht gefunden.');
 }
 
-// 7. Werkstatt (Essenzbrett + Destillation) und Tab-Leiste
+// 7. Werkstatt (Essenzbrett + Destillation + Runenschmiede), Forschung, Golems, Ringwelt und Tab-Leiste
 const workshopView = document.getElementById('workshop-view') as HTMLElement | null;
+const researchView = document.getElementById('research-view') as HTMLElement | null;
+const golemView = document.getElementById('golems-view') as HTMLElement | null;
+const ringView = document.getElementById('ring-view') as HTMLElement | null;
 const tabBarContainer = document.getElementById('tab-bar') as HTMLElement | null;
-if (workshopView && worldView && tabBarContainer) {
+if (workshopView && worldView && researchView && golemView && ringView && tabBarContainer) {
     new BoardView(workshopView);
-    new TabBar(tabBarContainer, [
+    // ANNAHME(I-04): Runenschmiede im Werkstatt-Tab unter Vorrat/Lager, kein eigener Tab.
+    const runeContainer = document.createElement('div');
+    runeContainer.className = 'phase2-section';
+    workshopView.appendChild(runeContainer);
+    new RuneForgeView(runeContainer);
+    new ResearchView(researchView);
+    new GolemWorkshopView(golemView);
+    new RingWorldView(ringView);
+    const tabBar = new TabBar(tabBarContainer, [
         { id: 'workshop', labelKey: 'ui.tab.workshop', views: [workshopView] },
+        { id: 'research', labelKey: 'ui.tab.research', views: [researchView] },
+        { id: 'golems', labelKey: 'ui.tab.golems', views: [golemView] },
+        { id: 'ring', labelKey: 'ui.tab.ring', views: [ringView] },
         { id: 'world', labelKey: 'ui.tab.world', views: [worldView] },
     ], 'workshop');
+    // ANNAHME(I-03): Golem-Tab erst nach „Golemkunst“, Ringwelt-Tab erst nach „Pforte“ sichtbar.
+    // Bestätigt (Dennis, 2026-12-20, I-05): alter Welt-Tab (Golem-UI mit HarvestArea) ausgeblendet.
+    // Code und Tab bleiben definiert; zum Wiederherstellen diese Zeile entfernen.
+    tabBar.setVisible('world', false);
+    const updateTabs = (): void => {
+        tabBar.setVisible('golems', workshopResearch.hasFlag('golems'));
+        tabBar.setVisible('ring', workshopResearch.hasFlag('gate'));
+    };
+    updateTabs();
+    workshopResearch.onChange(updateTabs);
 } else {
     console.error('[IncreMagic] Werkstatt-/Tab-Container nicht gefunden.');
 }

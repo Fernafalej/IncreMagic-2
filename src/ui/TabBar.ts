@@ -33,6 +33,17 @@ export class TabBar {
         this.select(initial);
     }
 
+    /** Blendet einen Tab-Knopf ein/aus (z. B. erst nach einer Forschung). Ist er aktiv, wird zum ersten sichtbaren gewechselt. */
+    setVisible(id: string, visible: boolean): void {
+        const btn = this.buttons.get(id);
+        if (!btn) return;
+        btn.classList.toggle('view--hidden', !visible);
+        if (!visible && this.active === id) {
+            const first = this.tabs.find(tab => !this.buttons.get(tab.id)!.classList.contains('view--hidden'));
+            if (first) this.select(first.id);
+        }
+    }
+
     getActive(): string {
         return this.active;
     }

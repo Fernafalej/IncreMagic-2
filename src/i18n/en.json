@@ -1,6 +1,9 @@
 {
   "ui.tab.workshop": "Workshop",
   "ui.tab.world": "World",
+  "ui.tab.research": "Research",
+  "ui.tab.golems": "Golems",
+  "ui.tab.ring": "Ring World",
   "ui.tab.label": "Choose view",
 
   "board.title": "Workshop",
@@ -14,6 +17,10 @@
   "board.essence.chainValid": "Chain valid",
   "board.essence.chainInvalid": "Invalid chain – colours must differ",
   "board.essence.cleansed": "Rift dissolved",
+  "board.essence.hintLong": "Mark {n} to {max} adjacent cells of different colours. Aether (star) is a joker, rifts are blocked. Longer chains yield more.",
+  "board.essence.confirm": "Score chain",
+  "board.essence.freeReady": "Calm mixing ready – free",
+  "board.essence.freeIn": "Calm mixing again in {time}",
 
   "board.distill.title": "Distillation",
   "board.distill.hint": "Pick a stone, then tap a neighbouring cell to swap. {n} equal stones merge.",

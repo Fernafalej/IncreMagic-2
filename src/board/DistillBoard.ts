@@ -1,7 +1,7 @@
 /**
  * DistillBoard — Destillation / Merge (BOARD_SPEC §4).
  *
- * - Leere Felder werden automatisch aus dem Essenz-Vorrat gefüllt (gewichtet nach Menge,
+ * - Leere Felder werden automatisch aus dem Essenz-Vorrat gefüllt (gewichtet nach Menge · refillPreference(id),
  *   jeder Stein kostet stoneCost() Essenzen). Statt Stein kann Schlacke entstehen.
  * - Zug: Stein wählen, dann orthogonal benachbartes Feld (Stein oder leer) → tauschen.
  * - Merge: zusammenhängende Gruppe gleicher Essenz + Stufe ≥ mergeCount()
@@ -13,7 +13,7 @@
 import { collectibleEssences, getEssence } from './Essences.js';
 import {
     aetherAllowedInDistill, boardRandom, distillBoardSize, distillFlushTaint, maxCascadeSteps,
-    mergeCount, minStoreTier, pickWeighted, refillWeight, slagChance, stoneCost, tierValue,
+    mergeCount, minStoreTier, pickWeighted, refillPreference, refillWeight, slagChance, stoneCost, tierValue,
 } from './BoardFormulas.js';
 import { essenceStore } from './EssenceStore.js';
 import { taint } from './Taint.js';
@@ -301,7 +301,7 @@ class DistillBoardImpl {
             .filter(e => allowAether || !e.joker)
             .map(e => ({ item: e.id, amount: essenceStore.get(e.id) }))
             .filter(e => e.amount >= cost && e.amount > 0)
-            .map(e => ({ item: e.item, weight: refillWeight(e.amount) }));
+            .map(e => ({ item: e.item, weight: refillWeight(e.amount) * refillPreference(e.item) }));
         return pickWeighted(entries);
     }
 

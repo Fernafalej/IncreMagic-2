@@ -1,0 +1,91 @@
+/* GolemWorkshopView — Golem-Werkstatt. Baut auf den board-*-Klassen aus index.html auf. */
+.golem-row {
+  grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 760px) {
+  .golem-row {
+    grid-template-columns: 1fr;
+  }
+}
+.golem-locked {
+  font-style: italic;
+}
+.golem-build-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.golem-build-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 8rem;
+}
+.golem-stats {
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+.golem-cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+.golem-cost-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  font-size: 0.85em;
+}
+.golem-material {
+  opacity: 0.85;
+}
+.golem-btn {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.85em;
+}
+.golem-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.golem-target {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.golem-select {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #5b4a36;
+  border-radius: 4px;
+}
+.golem-crew-row {
+  border-bottom: 1px solid #2a1f0e;
+  padding: 0.3rem 0.2rem;
+}
+.golem-crew-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.golem-tag {
+  font-size: 0.75em;
+  opacity: 0.6;
+  font-style: italic;
+}
+.golem-crew-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.2rem;
+}
+.golem-crew-world {
+  padding-left: 0.8rem;
+}
+.golem-count {
+  min-width: 6rem;
+  font-size: 0.9em;
+}

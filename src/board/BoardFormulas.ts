@@ -9,6 +9,10 @@
  *  essenceBoardSize()        = round(essence.size)                      (5)
  *  distillBoardSize()        = round(distill.size)                      (5)
  *  chainLength()             = round(essence.chainLength)               (3)
+ *  chainLengthMax()          = chainLength + max(0, round(essence.chainLengthExtra))   (3; „Lange Ketten“ → 4)
+ *  chainYieldFactor(len)     = 1 + max(0, len − chainLength) · essence.longChainBonus  (Länge 4 → 1.5)
+ *  freeReshuffleEnabled()    = essence.freeReshuffle ≥ 1                (nein; „Ruhiges Mischen“ → ja)
+ *  freeReshuffleCooldown()   = max(0, essence.freeReshuffleCooldown)    (300 s)
  *  mergeCount()              = round(distill.mergeCount), mind. 2        (3)
  *  minStoreTier()            = round(distill.minStoreTier)              (2)
  *  aetherAllowedInDistill()  = distill.allowAether ≥ 1                  (nein)
@@ -24,6 +28,8 @@
  *  totalShare(stage)         = taint.totalShare.<stage>                 (1.0)
  *  taintInsight()            = floor(taint.insight), begrenzt auf 0..3  (0 = Taint unsichtbar)
  *  refillWeight(amount)      = amount ^ distill.refillWeightExponent    (amount)
+ *  refillPreference(id)      = max(0, distill.refillPref.<id>)          (1; „Gezieltes Nachfüllen“ → ·Faktor)
+ *  purifyRate()              = max(0, taint.purifyRate)                 (0 /s; „Reinigung“ → > 0)
  *  stoneCost()               = distill.stoneCost                        (1)
  *  tierValue(tier)           = mergeCount ^ (tier − 1)                  (Stufe 2 = 3 Essenzen)
  *  maxCascadeSteps()         = round(distill.maxCascadeSteps)
@@ -76,6 +82,26 @@ export function distillBoardSize(): number {
 
 export function chainLength(): number {
     return Math.max(1, Math.round(param('essence.chainLength')));
+}
+
+/** Längste erlaubte Kette (≥ chainLength). */
+export function chainLengthMax(): number {
+    return chainLength() + Math.max(0, Math.round(param('essence.chainLengthExtra')));
+}
+
+/** Ertrags-Faktor einer gültigen Kette der Länge len (Bonus für lange Ketten). */
+export function chainYieldFactor(len: number): number {
+    return 1 + Math.max(0, len - chainLength()) * param('essence.longChainBonus');
+}
+
+/** Ist kostenloses Neu-Mischen freigeschaltet? */
+export function freeReshuffleEnabled(): boolean {
+    return param('essence.freeReshuffle') >= 1;
+}
+
+/** Abklingzeit des kostenlosen Neu-Mischens in Sekunden. */
+export function freeReshuffleCooldown(): number {
+    return Math.max(0, param('essence.freeReshuffleCooldown'));
 }
 
 /** Mindestens 2, sonst würde jeder Stein endlos mit sich selbst verschmelzen. */
@@ -145,6 +171,9 @@ export function essenceResetTaint(ctx: EssenceResetCtx): number {
         + param('taint.essence.resetPerVoidCell') * ctx.voidCells;
 }
 
+/** Neutraler Faktor (keine Wirkung). */
+const NEUTRAL_FACTOR = 1;
+
 // ── Destillation ────────────────────────────────────────────────────
 
 export interface DistillFlushCtx {
@@ -162,6 +191,17 @@ export function distillFlushTaint(ctx: DistillFlushCtx): number {
 export function refillWeight(amount: number): number {
     if (amount <= 0) return 0;
     return Math.pow(amount, param('distill.refillWeightExponent'));
+}
+
+/** Faktor auf das Nachfüll-Gewicht einer Essenz (neutral = 1, auch wenn kein Parameter existiert). */
+export function refillPreference(essenceId: string): number {
+    const key = `distill.refillPref.${essenceId}`;
+    return isParamKey(key) ? Math.max(0, param(key)) : NEUTRAL_FACTOR;
+}
+
+/** Taint-Abbau pro Sekunde (Reinigung). */
+export function purifyRate(): number {
+    return Math.max(0, param('taint.purifyRate'));
 }
 
 /** Essenzen, die ein nachgefüllter Stein verbraucht. */

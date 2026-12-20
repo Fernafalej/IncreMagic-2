@@ -1,5 +1,5 @@
 # INCREMAGIC — Projektstatus
-_Zuletzt aktualisiert: 2026-12-15_
+_Zuletzt aktualisiert: 2026-12-20_
 _Aktueller Meilenstein: v0.2 — Kern läuft_
 
 ---
@@ -24,6 +24,7 @@ _Aktueller Meilenstein: v0.2 — Kern läuft_
 - [x] Mana und Stein deaktiviert, Version auf 0.2.1 aktualisiert (2026-03-31)
 - [x] SaveManager: localStorage Autosave + JSON Export/Import + Hard Reset (2026-03-31)
 - [x] Werkstatt Phase 1: Essenzbrett, Destillation, Board-Taint, Balance-Schicht, Icons, i18n-Grundgerüst (2026-12-15)
+- [x] Phase 2: Runen (A/B), Werkstatt-Forschung, Werkstatt-Golems, Ringwelt + Integration (2026-12-20) — Annahmen offen: `ANNAHMEN.md`
 
 ---
 

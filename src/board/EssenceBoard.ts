@@ -2,16 +2,21 @@
  * EssenceBoard — Essenzbrett nach den Regeln von „Don't Play Me“ (BOARD_SPEC §2).
  *
  * - Felder nacheinander markieren; jedes neue Feld grenzt orthogonal an ein markiertes.
- * - Bei chainLength() markierten Feldern: gültig, wenn alle Nicht-Joker-Farben verschieden sind.
- * - Gültig → Ertrag in den Vorrat, Felder neu würfeln. Ungültig → Markierung verwerfen.
+ * - Ketten von chainLength() bis chainLengthMax() Feldern: gültig, wenn alle Nicht-Joker-Farben verschieden sind.
+ *   Bei chainLengthMax() Feldern wird automatisch ausgewertet; dazwischen per confirmChain() (oder weiter markieren).
+ *   Eine ungültige Markierung ab chainLength() Feldern wird sofort ausgewertet (kann nicht mehr gültig werden).
+ *   Ohne Forschung ist chainLengthMax() = chainLength() → Verhalten wie bisher (Auswertung bei genau k Feldern).
+ * - Gültig → Ertrag (· chainYieldFactor(Länge)) in den Vorrat, Felder neu würfeln. Ungültig → Markierung verwerfen.
  * - Reine Joker-Kette löst benachbarte Schwarz-Felder auf.
- * - Neu mischen kostet Taint (Formel essenceResetTaint).
+ * - Neu mischen kostet Taint (Formel essenceResetTaint) — außer das kostenlose Neu-Mischen ist bereit
+ *   (freeReshuffleEnabled(), Abklingzeit freeReshuffleCooldown(), Zeit läuft über tick(dt) und wird gespeichert).
  * Brettgröße folgt param('essence.size') zur Laufzeit (erweitern/kürzen bei nächstem Zugriff).
  */
 import { VOID_ID, isJoker, spawnableEssences } from './Essences.js';
 import {
-    aetherCleansVoidCount, blackChance, boardRandom, chainLength, essenceBoardSize,
-    essenceResetTaint, pickWeighted, spawnWeight, yieldFor,
+    aetherCleansVoidCount, blackChance, boardRandom, chainLength, chainLengthMax, chainYieldFactor,
+    essenceBoardSize, essenceResetTaint, freeReshuffleCooldown, freeReshuffleEnabled, pickWeighted,
+    spawnWeight, yieldFor,
 } from './BoardFormulas.js';
 import { essenceStore } from './EssenceStore.js';
 import { taint } from './Taint.js';
@@ -33,6 +38,8 @@ export interface ChainResult {
 
 export interface EssenceBoardSave {
     grid: string[][];
+    /** Sekunden bis das kostenlose Neu-Mischen wieder bereit ist (fehlt in alten Spielständen → 0 = bereit). */
+    freeReshuffleTimer?: number;
 }
 
 const DIRS: Pos[] = [{ r: -1, c: 0 }, { r: 1, c: 0 }, { r: 0, c: -1 }, { r: 0, c: 1 }];
@@ -59,6 +66,9 @@ export function isValidChain(essences: string[]): boolean {
 class EssenceBoardImpl {
     private grid: string[][] = [];
     private selection: Pos[] = [];
+    /** Restzeit (s) bis zum nächsten kostenlosen Neu-Mischen; 0 = bereit. */
+    // ANNAHME(F-14): Direkt nach dem Erforschen (und in alten Spielständen) ist das kostenlose Neu-Mischen sofort bereit.
+    private freeTimer = 0;
     private listeners = new Set<() => void>();
 
     onChange(cb: () => void): () => void {
@@ -124,19 +134,77 @@ class EssenceBoardImpl {
         }
         this.selection.push({ r, c });
 
-        if (this.selection.length < chainLength()) {
+        const len = this.selection.length;
+        if (len < chainLength()) {
             this.emit();
             return null;
         }
+        // ANNAHME(F-07): Zwischen chainLength und chainLengthMax wartet eine gültige Kette auf „Kette werten“
+        // oder ein weiteres Feld; beim Maximum wird automatisch gewertet. Ungültig → sofort werten (verwerfen).
+        if (len < chainLengthMax() && isValidChain(this.selection.map(p => this.grid[p.r][p.c]))) {
+            this.emit();
+            return null;
+        }
+        return this.resolveSelection();
+    }
 
+    /** Darf die aktuelle Markierung jetzt gewertet werden (mind. chainLength Felder)? */
+    canConfirm(): boolean {
+        return this.selection.length >= chainLength();
+    }
+
+    /** Wertet die aktuelle Markierung aus (für Ketten zwischen chainLength und chainLengthMax). null, wenn zu kurz. */
+    confirmChain(): ChainResult | null {
+        this.ensureSize();
+        if (!this.canConfirm()) return null;
+        return this.resolveSelection();
+    }
+
+    private resolveSelection(): ChainResult {
         const cells = this.selection;
         this.selection = [];
+        const result = this.resolveChain(cells);
+        this.emit();
+        return result;
+    }
+
+    /**
+     * Spielt eine Kette direkt, ohne die Markierung des Spielers zu berühren (für Werkstatt-Golems).
+     * Erwartet chainLength() … chainLengthMax() zusammenhängende, nicht-schwarze Felder; sonst null (keine Änderung).
+     */
+    playChain(cells: Pos[]): ChainResult | null {
+        this.ensureSize();
+        if (cells.length < chainLength() || cells.length > chainLengthMax()) return null;
+        if (cells.some(p => !this.inBounds(p.r, p.c) || this.grid[p.r][p.c] === VOID_ID)) return null;
+        if (new Set(cells.map(p => `${p.r},${p.c}`)).size !== cells.length) return null;
+        if (!this.isConnected(cells)) return null;
+        // Markierung des Spielers bleibt, außer sie überschneidet sich mit der gespielten Kette
+        if (this.selection.some(s => cells.some(p => p.r === s.r && p.c === s.c))) this.selection = [];
+        const result = this.resolveChain(cells);
+        this.emit();
+        return result;
+    }
+
+    /** Erste gültige Kette in Lesereihenfolge (so spielt ein einfacher Werkstatt-Golem), sonst null. */
+    findFirstValidChain(): Pos[] | null {
+        this.ensureSize(); // vor dem Lesen der Größe (Brett wird beim ersten Zugriff angelegt)
+        let found: Pos[] | null = null;
+        const n = this.grid.length;
+        this.enumerateChains(1, cells => {
+            found = cells.map(i => ({ r: Math.floor(i / n), c: i % n }));
+        });
+        return found;
+    }
+
+    /** Wertet eine Kette aus: gültig → Ertrag + neu würfeln. Ruft emit() NICHT auf. */
+    private resolveChain(cells: Pos[]): ChainResult {
         const essences = cells.map(p => this.grid[p.r][p.c]);
         const result: ChainResult = { valid: isValidChain(essences), cells, essences, yields: {}, cleansedVoid: [] };
 
         if (result.valid) {
+            const factor = chainYieldFactor(cells.length);
             for (const e of essences) {
-                const y = yieldFor(e);
+                const y = yieldFor(e) * factor;
                 if (y > 0) result.yields[e] = (result.yields[e] ?? 0) + y;
             }
             // Reine Joker-Kette: benachbarte Schwarz-Felder bestimmen (vor dem Neu-Würfeln)
@@ -147,22 +215,48 @@ class EssenceBoardImpl {
             for (const p of result.cleansedVoid) this.grid[p.r][p.c] = rollCell();
             for (const [id, n] of Object.entries(result.yields)) essenceStore.add(id, n);
         }
-        this.emit();
         return result;
     }
 
-    /** Ganzes Brett neu würfeln. Kostet Taint; gibt den erzeugten Taint zurück. */
+    /**
+     * Ganzes Brett neu würfeln. Kostet Taint; gibt den erzeugten Taint zurück.
+     * Ist das kostenlose Neu-Mischen bereit, wird es automatisch genutzt (0 Taint, Abklingzeit startet).
+     */
+    // ANNAHME(F-06): „Neu mischen“ nutzt automatisch die kostenlose Ladung, wenn sie bereit ist (kein eigener Knopf).
     reshuffle(): number {
         this.ensureSize();
         const n = this.grid.length;
-        let voidCells = 0;
-        for (const row of this.grid) for (const e of row) if (e === VOID_ID) voidCells++;
-        const amount = essenceResetTaint({ cells: n * n, voidCells, validChainsLeft: this.countValidChains() });
-        taint.add('essence', amount);
+        let amount = 0;
+        if (this.isFreeReshuffleReady()) {
+            this.freeTimer = freeReshuffleCooldown();
+        } else {
+            let voidCells = 0;
+            for (const row of this.grid) for (const e of row) if (e === VOID_ID) voidCells++;
+            amount = essenceResetTaint({ cells: n * n, voidCells, validChainsLeft: this.countValidChains() });
+            taint.add('essence', amount);
+        }
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) this.grid[r][c] = rollCell();
         this.selection = [];
         this.emit();
         return amount;
+    }
+
+    /** Ist das nächste Neu-Mischen kostenlos (freigeschaltet und Abklingzeit abgelaufen)? */
+    isFreeReshuffleReady(): boolean {
+        return freeReshuffleEnabled() && this.freeTimer <= 0;
+    }
+
+    /** Restzeit in Sekunden bis zum nächsten kostenlosen Neu-Mischen (0 = bereit). */
+    freeReshuffleRemaining(): number {
+        return Math.max(0, this.freeTimer);
+    }
+
+    /** Zeit vergeht (Sekunden): Abklingzeit des kostenlosen Neu-Mischens. Benachrichtigt bei jeder neuen Sekunde. */
+    tick(dt: number): void {
+        if (!(dt > 0) || this.freeTimer <= 0) return;
+        const before = Math.ceil(this.freeTimer);
+        this.freeTimer = Math.max(0, this.freeTimer - dt);
+        if (Math.ceil(this.freeTimer) !== before) this.emit();
     }
 
     hasValidChain(): boolean {
@@ -174,6 +268,11 @@ class EssenceBoardImpl {
      * Ungültige Teilmengen werden früh abgeschnitten (doppelte Farbe bleibt doppelt).
      */
     countValidChains(limit: number = Infinity): number {
+        return this.enumerateChains(limit);
+    }
+
+    /** Durchläuft gültige Ketten (als Zell-Indizes r·n+c); onFound für jede neue. Gibt die Anzahl zurück. */
+    private enumerateChains(limit: number, onFound?: (cells: number[]) => void): number {
         this.ensureSize();
         const n = this.grid.length;
         const k = chainLength();
@@ -187,6 +286,7 @@ class EssenceBoardImpl {
                 if (!seen.has(key)) {
                     seen.add(key);
                     count++;
+                    onFound?.(cells);
                 }
                 return;
             }
@@ -222,13 +322,15 @@ class EssenceBoardImpl {
     }
 
     serialize(): EssenceBoardSave {
-        return { grid: this.grid.map(row => [...row]) };
+        return { grid: this.grid.map(row => [...row]), freeReshuffleTimer: this.freeTimer };
     }
 
     /** Lädt ein Brett. Unbekannte Werte werden neu gewürfelt; Größe wird an param angepasst. */
     deserialize(data: Partial<EssenceBoardSave> | undefined): void {
         this.grid = [];
         this.selection = [];
+        const timer = data?.freeReshuffleTimer;
+        this.freeTimer = typeof timer === 'number' && Number.isFinite(timer) && timer > 0 ? timer : 0;
         if (Array.isArray(data?.grid)) {
             this.grid = data.grid.map(row => (Array.isArray(row) ? row.map(e => (typeof e === 'string' ? e : rollCell())) : []));
         }
@@ -244,6 +346,26 @@ class EssenceBoardImpl {
 
     private inBounds(r: number, c: number): boolean {
         return r >= 0 && c >= 0 && r < this.grid.length && c < (this.grid[r]?.length ?? 0);
+    }
+
+    /** true, wenn die Felder orthogonal zusammenhängen. */
+    private isConnected(cells: Pos[]): boolean {
+        if (cells.length === 0) return false;
+        const key = (p: Pos) => `${p.r},${p.c}`;
+        const all = new Map(cells.map(p => [key(p), p]));
+        const seen = new Set([key(cells[0])]);
+        const stack = [cells[0]];
+        while (stack.length) {
+            const p = stack.pop()!;
+            for (const d of DIRS) {
+                const k = `${p.r + d.r},${p.c + d.c}`;
+                if (all.has(k) && !seen.has(k)) {
+                    seen.add(k);
+                    stack.push(all.get(k)!);
+                }
+            }
+        }
+        return seen.size === cells.length;
     }
 
     /** Hält nur die zusammenhängende Gruppe um das älteste markierte Feld. */

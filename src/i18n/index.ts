@@ -9,10 +9,23 @@
  */
 import de from './de.json';
 import en from './en.json';
+// Modul-Wörterbücher: jedes Modul pflegt eigene Dateien (keine Konflikte zwischen Modulen).
+// Neue Sprache = je eine Datei pro Modul + Eintrag unten; Schlüssel-Präfix = Modul (rune.*, research.*, golem.*, ring.*).
+import runesDe from './modules/runes.de.json';
+import runesEn from './modules/runes.en.json';
+import researchDe from './modules/research.de.json';
+import researchEn from './modules/research.en.json';
+import golemsDe from './modules/golems.de.json';
+import golemsEn from './modules/golems.en.json';
+import worldDe from './modules/world.de.json';
+import worldEn from './modules/world.en.json';
 
 type Dictionary = Record<string, string>;
 
-const DICTIONARIES: Record<string, Dictionary> = { de, en };
+const DICTIONARIES: Record<string, Dictionary> = {
+    de: { ...de, ...runesDe, ...researchDe, ...golemsDe, ...worldDe },
+    en: { ...en, ...runesEn, ...researchEn, ...golemsEn, ...worldEn },
+};
 const DEFAULT_LANG = 'de';
 const STORAGE_KEY = 'incremagic_lang';
 

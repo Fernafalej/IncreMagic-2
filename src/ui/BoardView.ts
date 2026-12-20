@@ -18,6 +18,8 @@ import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
 const CELL_ICON_SIZE = 38;
 const LIST_ICON_SIZE = 22;
 const FEEDBACK_MS = 2600;
+const SECONDS_PER_MINUTE = 60;
+const TIME_PAD = 2;
 
 interface CellButton {
     btn: HTMLButtonElement;
@@ -43,6 +45,12 @@ function fmtPercent(p: number): string {
     return `${(p * 100).toFixed(1)} %`;
 }
 
+/** Sekunden als m:ss. */
+function fmtTime(seconds: number): string {
+    const s = Math.ceil(seconds);
+    return `${Math.floor(s / SECONDS_PER_MINUTE)}:${String(s % SECONDS_PER_MINUTE).padStart(TIME_PAD, '0')}`;
+}
+
 function essenceName(id: string): string {
     return t(`board.essenceName.${id}`);
 }
@@ -56,6 +64,8 @@ export class BoardView {
     private essenceStatus = h('div', 'board-status');
     private reshuffleBtn = h('button', 'board-btn');
     private reshuffleHint = h('span', 'board-btn-hint');
+    private freeHint = h('span', 'board-btn-hint');
+    private confirmBtn = h('button', 'board-btn');
 
     // Destillation
     private distillTitle = h('div', 'board-section-title');
@@ -109,7 +119,14 @@ export class BoardView {
             essenceBoard.reshuffle();
             this.setEssenceFeedback(null);
         });
-        essenceActions.append(this.reshuffleBtn, this.reshuffleHint);
+        this.confirmBtn.type = 'button';
+        this.confirmBtn.addEventListener('click', () => {
+            const result = essenceBoard.confirmChain();
+            if (result) this.showChainResult(result);
+        });
+        const reshuffleGroup = h('div', 'board-action-group');
+        reshuffleGroup.append(this.reshuffleBtn, this.reshuffleHint, this.freeHint);
+        essenceActions.append(this.confirmBtn, reshuffleGroup);
         essence.append(this.essenceTitle, this.essenceHint, this.essenceGrid, this.essenceStatus, essenceActions);
 
         const distill = h('section', 'board-panel board-panel--distill');
@@ -147,8 +164,13 @@ export class BoardView {
 
     private applyLabels(): void {
         this.essenceTitle.textContent = t('board.essence.title');
-        this.essenceHint.textContent = t('board.essence.hint', { n: formulas.chainLength() });
+        const k = formulas.chainLength();
+        const max = formulas.chainLengthMax();
+        this.essenceHint.textContent = max > k
+            ? t('board.essence.hintLong', { n: k, max })
+            : t('board.essence.hint', { n: k });
         this.reshuffleBtn.textContent = t('board.essence.reshuffle');
+        this.confirmBtn.textContent = t('board.essence.confirm');
         this.distillTitle.textContent = t('board.distill.title');
         this.distillHint.textContent = t('board.distill.hint', { n: formulas.mergeCount() });
         this.storeBtn.textContent = t('board.distill.store');
@@ -207,7 +229,16 @@ export class BoardView {
         const voidCells = grid.flat().filter(e => e === VOID_ID).length;
         const validChains = essenceBoard.countValidChains();
         const cost = formulas.essenceResetTaint({ cells: n * n, voidCells, validChainsLeft: validChains });
-        this.setCostHint(this.reshuffleHint, 'board.essence.reshuffleVague', 'board.essence.reshuffleHint', cost);
+        // Kostenloses Neu-Mischen bereit → kein Kostenhinweis
+        if (essenceBoard.isFreeReshuffleReady()) this.setHint(this.reshuffleHint, '');
+        else this.setCostHint(this.reshuffleHint, 'board.essence.reshuffleVague', 'board.essence.reshuffleHint', cost);
+        this.setHint(this.freeHint, !formulas.freeReshuffleEnabled() ? ''
+            : essenceBoard.isFreeReshuffleReady() ? t('board.essence.freeReady')
+                : t('board.essence.freeIn', { time: fmtTime(essenceBoard.freeReshuffleRemaining()) }));
+
+        // „Kette werten“ nur, wenn längere Ketten erlaubt sind
+        this.confirmBtn.hidden = formulas.chainLengthMax() <= formulas.chainLength();
+        this.confirmBtn.disabled = !essenceBoard.canConfirm();
 
         if (this.essenceFeedback) {
             this.setStatus(this.essenceStatus, this.essenceFeedback.text, this.essenceFeedback.kind);
@@ -315,6 +346,11 @@ export class BoardView {
     private setCostHint(el: HTMLElement, vagueKey: string, exactKey: string, cost: number): void {
         const insight = formulas.taintInsight();
         const text = insight <= 0 ? '' : insight === 1 ? t(vagueKey) : t(exactKey, { amount: fmtTaint(cost) });
+        if (el.textContent !== text) el.textContent = text;
+        el.hidden = text === '';
+    }
+
+    private setHint(el: HTMLElement, text: string): void {
         if (el.textContent !== text) el.textContent = text;
         el.hidden = text === '';
     }

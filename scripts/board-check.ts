@@ -322,5 +322,16 @@ check('Roundtrip identisch', JSON.stringify(boardState.serialize()) === snap);
 boardState.deserialize(undefined);
 check('deserialize(undefined) → Startzustand', taint.total === 0 && essenceBoard.getGrid().length === 5);
 
+console.log('\nGolem-Hilfen (findFirstValidChain / playChain)');
+{
+    fresh(7);
+    // Brett wird beim ersten Zugriff angelegt — findFirstValidChain darf vorher nicht leer/kaputt liefern
+    const chain = essenceBoard.findFirstValidChain();
+    check('findFirstValidChain direkt nach reset liefert Kette', !!chain && chain.length === formulas.chainLength());
+    const res = chain ? essenceBoard.playChain(chain) : null;
+    check('playChain wertet gültige Kette', !!res && res.valid);
+    check('playChain mit ungültiger Länge → null', essenceBoard.playChain([{ r: 0, c: 0 }]) === null);
+}
+
 console.log(`\n${passed} ok, ${failed} fehlgeschlagen`);
 process.exit(failed > 0 ? 1 : 0);
