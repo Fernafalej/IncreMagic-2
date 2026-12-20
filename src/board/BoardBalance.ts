@@ -55,7 +55,16 @@ const BOARD_DEFAULTS = {
     'distill.allowAether': 0,            // 1 = Äther darf als Stein nachgefüllt werden, 0 = nein
     'distill.stoneCost': 1,              // Essenzen, die ein nachgefüllter Stein verbraucht
     'distill.refillWeightExponent': 1,   // Nachfüll-Gewicht = Menge ^ Exponent (1 = proportional zur Menge)
-    'distill.maxCascadeSteps': 1000,     // Sicherheitsgrenze für Merge-/Nachfüll-Kaskaden pro Aktion
+    'distill.maxCascadeSteps': 1000,
+    // ANNAHME(I-08): Spielmodus der Destillation. 0 = Tauschen (automatisch nachfüllen, Steine tauschen),
+    // 1 = Platzieren (Vorschau-Stein aus dem Vorrat, Spieler legt ihn auf ein freies Feld → Schlangen bauen).
+    // Standard 1 nach Dennis' Vorschlag „Spieler bestimmt, wohin das nächste kommt“.
+    'distill.mode': 1,
+    'distill.placeAllowSwap': 0,         // 1 = im Platzier-Modus darf zusätzlich getauscht werden
+    // ANNAHME(I-09): „Ins Lager“ hinterlässt Schlacke auf dem Feld (Abfüllen kostet Platz), 0 = aus.
+    'distill.storeLeavesSlag': 1,
+    // ANNAHME(I-10): ein Merge löst so viele orthogonal angrenzende Schlacke-Felder auf (0 = nie, nur Kolben leeren).
+    'distill.mergeCleansSlag': 1,     // Sicherheitsgrenze für Merge-/Nachfüll-Kaskaden pro Aktion
 
     // Nachfüll-Vorliebe je Essenz (Faktor auf das Nachfüll-Gewicht; Forschung „Gezieltes Nachfüllen“ erhöht eine)
     'distill.refillPref.earth': 1,

@@ -20,6 +20,7 @@ function check(name: string, cond: boolean, detail = ''): void {
     }
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+const isSlagCell = (c: DistillCell): boolean => c !== null && 'slag' in c;
 
 /** Seed-PRNG (mulberry32) für reproduzierbare Tests. */
 function mulberry32(seed: number): () => number {
@@ -33,7 +34,18 @@ function mulberry32(seed: number): () => number {
     };
 }
 
+/** Die Abschnitte 1–7 prüfen den Tausch-Modus (distill.mode = 0) ohne Schlacke-Regeln; Platzier-Modus: Abschnitt „Platzieren“. */
 function fresh(seed = 1): void {
+    clearModifiers();
+    setModifier('test.legacy', 'distill.mode', { set: 0 });
+    setModifier('test.legacy', 'distill.storeLeavesSlag', { set: 0 });
+    setModifier('test.legacy', 'distill.mergeCleansSlag', { set: 0 });
+    setBoardRng(mulberry32(seed));
+    boardState.reset();
+}
+
+/** Standardwerte (Platzier-Modus, Abfüllen hinterlässt Schlacke). */
+function freshDefault(seed = 1): void {
     clearModifiers();
     setBoardRng(mulberry32(seed));
     boardState.reset();
@@ -321,6 +333,45 @@ boardState.deserialize(JSON.parse(snap));
 check('Roundtrip identisch', JSON.stringify(boardState.serialize()) === snap);
 boardState.deserialize(undefined);
 check('deserialize(undefined) → Startzustand', taint.total === 0 && essenceBoard.getGrid().length === 5);
+
+console.log('\nPlatzieren (Standard-Modus der Destillation)');
+{
+    freshDefault(3);
+    check('Standard: Platzier-Modus', formulas.distillPlaceMode() && !formulas.distillSwapAllowed());
+    essenceStore.add('earth', 5);
+    distillBoard.refill();
+    const empty = () => distillBoard.getGrid().flat().filter(c => c === null).length;
+    check('kein automatisches Nachfüllen', empty() === 25);
+    const nx = distillBoard.getNext();
+    check('Vorschau-Stein gezogen, kostet 1 Essenz', isStone(nx) && nx.essence === 'earth' && essenceStore.get('earth') === 4);
+    let mv = distillBoard.select(0, 0);
+    check('leeres Feld antippen legt Stein', mv.kind === 'placed' && isStone(distillBoard.getGrid()[0][0]));
+    check('nächster Stein sofort wieder gezogen', isStone(distillBoard.getNext()) && essenceStore.get('earth') === 3);
+    distillBoard.select(0, 2);
+    mv = distillBoard.select(0, 1);
+    const g = distillBoard.getGrid();
+    check('3. Stein verschmilzt auf dem gelegten Feld', mv.merges.length === 1 && isStone(g[0][1]) && g[0][1].tier === 2
+        && g[0][0] === null && g[0][2] === null);
+    // Tauschen gesperrt: Stein wählen, dann Nachbar-Stein → nur Auswahl
+    distillBoard.select(2, 2);
+    distillBoard.select(2, 3);
+    const sel = distillBoard.select(0, 1);
+    const sw = distillBoard.select(2, 2);
+    check('kein Tausch im Platzier-Modus', sel.kind === 'selected' && sw.kind === 'selected');
+    // Abfüllen hinterlässt Schlacke, Merge daneben löst sie
+    check('Ins Lager → Schlacke bleibt', distillBoard.store(0, 1) && isSlagCell(distillBoard.getGrid()[0][1]));
+    distillBoard.deserialize({ grid: [
+        [{ slag: true }, null, null, null, null],
+        [{ essence: 'water', tier: 1 }, { essence: 'water', tier: 1 }, null, null, null],
+        [null, null, null, null, null], [null, null, null, null, null], [null, null, null, null, null],
+    ] as DistillCell[][], next: { essence: 'water', tier: 1 } });
+    distillBoard.select(1, 2);
+    check('Merge neben Schlacke löst sie auf', distillBoard.getGrid()[0][0] === null);
+    const saved = distillBoard.serialize();
+    distillBoard.deserialize(saved);
+    check('Vorschau-Stein wird gespeichert', JSON.stringify(distillBoard.serialize().next) === JSON.stringify(saved.next));
+    check('hasPossibleMerge = freies Feld vorhanden', distillBoard.hasPossibleMerge());
+}
 
 console.log('\nGolem-Hilfen (findFirstValidChain / playChain)');
 {

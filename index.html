@@ -978,6 +978,34 @@
         transition: border-color 0.12s, background 0.12s, transform 0.12s;
       }
 
+      .board-next {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 0.2rem 0 0.5rem;
+        font-size: 0.75rem;
+        color: #8b6a30;
+      }
+
+      .board-next[hidden] {
+        display: none;
+      }
+
+      .board-next-icon {
+        display: inline-flex;
+        width: var(--board-cell);
+        height: var(--board-cell);
+        align-items: center;
+        justify-content: center;
+        border: 1px dashed #8b6a30;
+        border-radius: 5px;
+      }
+
+      .board-next-icon.board-cell--anim-drop svg {
+        animation: board-drop var(--anim-drop, 320ms) cubic-bezier(.3, 1.4, .5, 1) var(--anim-delay, 0ms) both;
+      }
+
       /* Brett-Animationen (Zeiten: src/ui/UiTiming.ts) */
       .board-cell--anim-drop svg {
         animation: board-drop var(--anim-drop, 320ms) cubic-bezier(.3, 1.4, .5, 1) var(--anim-delay, 0ms) both;

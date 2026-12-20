@@ -5,9 +5,7 @@
   "ui.tab.golems": "Golems",
   "ui.tab.ring": "Ringwelt",
   "ui.tab.label": "Ansicht wählen",
-
   "board.title": "Werkstatt",
-
   "board.essence.title": "Essenzbrett",
   "board.essence.hint": "Markiere {n} benachbarte Felder verschiedener Farbe. Äther (Stern) ist Joker, Risse sind gesperrt.",
   "board.essence.reshuffle": "Neu mischen",
@@ -21,7 +19,6 @@
   "board.essence.confirm": "Kette werten",
   "board.essence.freeReady": "Ruhiges Mischen bereit – kostenlos",
   "board.essence.freeIn": "Ruhiges Mischen wieder in {time}",
-
   "board.distill.title": "Destillation",
   "board.distill.hint": "Stein wählen, dann ein Nachbarfeld antippen zum Tauschen. {n} gleiche Steine verschmelzen.",
   "board.distill.store": "Ins Lager",
@@ -32,11 +29,9 @@
   "board.distill.noMerge": "Kein Merge mehr möglich – Kolben leeren?",
   "board.distill.waiting": "Der Kolben wartet auf Essenzen …",
   "board.distill.merged": "Verschmolzen",
-
   "board.supply.title": "Vorrat",
   "board.storage.title": "Lager",
   "board.storage.empty": "Noch keine Destillate",
-
   "board.taint.title": "Taint",
   "board.taint.essence": "Essenzbrett",
   "board.taint.distill": "Destillation",
@@ -44,9 +39,7 @@
   "board.taint.total": "Gesamt",
   "board.taint.blackChance": "Riss-Chance",
   "board.taint.slagChance": "Schlacke-Chance",
-
   "board.tier": "Stufe {tier}",
-
   "board.essenceName.earth": "Erde",
   "board.essenceName.water": "Wasser",
   "board.essenceName.fire": "Feuer",
@@ -55,5 +48,8 @@
   "board.essenceName.cyan": "Cyan",
   "board.essenceName.yellow": "Gelb",
   "board.essenceName.pink": "Pink",
-  "board.essenceName.slag": "Schlacke"
+  "board.essenceName.slag": "Schlacke",
+  "board.distill.hintPlace": "Tippe ein freies Feld an, um den nächsten Stein dorthin zu legen. {n} gleiche nebeneinander verschmelzen genau dort – so baust du Schlangen. Stein antippen wählt ihn fürs Lager.",
+  "board.distill.next": "Nächster Stein",
+  "board.distill.noSpace": "Kein freies Feld mehr – Steine ins Lager nehmen oder Kolben leeren?"
 }

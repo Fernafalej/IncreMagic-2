@@ -78,6 +78,10 @@ export class BoardView {
     private distillGrid = h('div', 'board-grid board-grid--distill');
     private distillCells: CellButton[] = [];
     private distillStatus = h('div', 'board-status');
+    private distillNext = h('div', 'board-next');
+    private distillNextLabel = h('span', 'board-next-label');
+    private distillNextIcon = h('span', 'board-next-icon');
+    private distillNextKey = '\u0000';
     private storeBtn = h('button', 'board-btn');
     private storeHint = h('span', 'board-btn-hint');
     private flushBtn = h('button', 'board-btn board-btn--taint');
@@ -165,7 +169,8 @@ export class BoardView {
         const flushGroup = h('div', 'board-action-group');
         flushGroup.append(this.flushBtn, this.flushHint);
         distillActions.append(storeGroup, flushGroup);
-        distill.append(this.distillTitle, this.distillHint, this.distillGrid, this.distillStatus, distillActions);
+        this.distillNext.append(this.distillNextLabel, this.distillNextIcon);
+        distill.append(this.distillTitle, this.distillHint, this.distillNext, this.distillGrid, this.distillStatus, distillActions);
 
         top.append(essence, distill);
 
@@ -191,7 +196,10 @@ export class BoardView {
         this.reshuffleBtn.textContent = t('board.essence.reshuffle');
         this.confirmBtn.textContent = t('board.essence.confirm');
         this.distillTitle.textContent = t('board.distill.title');
-        this.distillHint.textContent = t('board.distill.hint', { n: formulas.mergeCount() });
+        this.distillHint.textContent = formulas.distillPlaceMode()
+            ? t('board.distill.hintPlace', { n: formulas.mergeCount() })
+            : t('board.distill.hint', { n: formulas.mergeCount() });
+        this.distillNextLabel.textContent = t('board.distill.next');
         this.storeBtn.textContent = t('board.distill.store');
         this.flushBtn.textContent = t('board.distill.flush');
         this.supplyTitle.textContent = t('board.supply.title');
@@ -334,8 +342,25 @@ export class BoardView {
         this.setCostHint(this.flushHint, 'board.distill.flushVague', 'board.distill.flushHint', cost);
         this.flushBtn.disabled = empty === n * n;
 
+        // Platzier-Modus: Vorschau des nächsten Steins
+        const placeMode = formulas.distillPlaceMode();
+        const next = distillBoard.getNext();
+        this.distillNext.hidden = !placeMode;
+        const nextKey = isStone(next) ? `${next.essence}:${next.tier}` : isSlag(next) ? SLAG_ID : '';
+        if (nextKey !== this.distillNextKey) {
+            this.distillNextKey = nextKey;
+            this.distillNextIcon.replaceChildren(
+                isStone(next) ? renderEssenceIcon(next.essence, next.tier, CELL_ICON_SIZE)
+                    : isSlag(next) ? renderEssenceIcon(SLAG_ID, undefined, CELL_ICON_SIZE) : document.createTextNode('–'));
+            if (nextKey) animateCell(this.distillNextIcon, 'drop');
+        }
+
         if (this.distillFeedback) {
             this.setStatus(this.distillStatus, this.distillFeedback.text, this.distillFeedback.kind);
+        } else if (placeMode) {
+            if (empty === 0) this.setStatus(this.distillStatus, t('board.distill.noSpace'), 'warn');
+            else if (!next) this.setStatus(this.distillStatus, t('board.distill.waiting'), 'muted');
+            else this.setStatus(this.distillStatus, '', '');
         } else if (empty === n * n) {
             this.setStatus(this.distillStatus, t('board.distill.waiting'), 'muted');
         } else if (!distillBoard.hasPossibleMerge()) {
@@ -464,7 +489,7 @@ export class BoardView {
     private onDistillClick(r: number, c: number): void {
         const result: MoveResult = distillBoard.select(r, c);
         for (const m of result.merges) for (const p of m.created) this.pendingMerges.add(`${p.r},${p.c}`);
-        if (result.kind === 'swapped' && result.merges.length > 0) {
+        if ((result.kind === 'swapped' || result.kind === 'placed') && result.merges.length > 0) {
             const parts = result.merges.map(m =>
                 `${essenceName(m.essence)} ${t('board.tier', { tier: m.fromTier + 1 })}${m.produced > 1 ? ` ×${m.produced}` : ''}`);
             this.setDistillFeedback({ text: `${t('board.distill.merged')}: ${parts.join(', ')}`, kind: 'good' });

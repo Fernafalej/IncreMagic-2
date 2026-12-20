@@ -252,6 +252,7 @@ function refillCount(prefer: string | null): { earth: number; water: number } {
     essenceStore.add('water', 1000);
     // mergeCount hoch, damit nichts verschmilzt
     setModifier('test.noMerge', 'distill.mergeCount', { set: 100 });
+    setModifier('test.swapMode', 'distill.mode', { set: 0 }); // Nachfüll-Gewicht im Tausch-Modus prüfen (füllt alle Felder)
     distillBoard.refill();
     const out = { earth: 0, water: 0 };
     for (const row of distillBoard.getGrid()) for (const c of row) if (isStone(c)) out[c.essence as 'earth' | 'water']++;

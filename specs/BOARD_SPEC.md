@@ -86,6 +86,9 @@ distillates: get(id, tier) / add(id, tier, n) / all(): {id, tier, count}[]
 
 ## 4. Destillation (`src/board/DistillBoard.ts`) — Merge
 
+**Modus** `distill.mode` (ANNAHME I-08): **1 = Platzieren (Standard)** — kein automatisches Nachfüllen, `getNext()` zeigt den aus dem Vorrat gezogenen Vorschau-Stein (Essenz beim Ziehen verbraucht, im Save als `next`), leeres Feld antippen legt ihn (`MoveResult.kind = 'placed'`), Merges entstehen am gelegten Feld, Kaskaden ohne Nachfüllen; Tauschen nur mit `distill.placeAllowSwap`. `hasPossibleMerge()` = freies Feld vorhanden. **0 = Tauschen** — wie unten beschrieben.
+In beiden Modi: „Ins Lager“ hinterlässt Schlacke (`distill.storeLeavesSlag`, I-09); ein Merge löst bis zu `distill.mergeCleansSlag` angrenzende Schlacke-Felder (I-10).
+
 - Gitter `param('distill.size')` (Start 5). Zelle = `null | { essence, tier } | { slag: true }`.
 - **Nachfüllen (Vorgabe Dennis):** Leere Zellen werden automatisch aus dem gesamten Essenz-Vorrat gefüllt,
   zufällig gewichtet nach Menge · Vorliebe (`refillWeight(amount) · refillPreference(id)`, Start: amount · 1;
