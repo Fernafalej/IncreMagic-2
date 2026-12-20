@@ -9,6 +9,7 @@
   "board.essence.hint": "Mark {n} adjacent cells of different colours. Aether (star) is a joker, rifts are blocked.",
   "board.essence.reshuffle": "Reshuffle",
   "board.essence.reshuffleHint": "Costs taint (+{amount})",
+  "board.essence.reshuffleVague": "This feels wasteful …",
   "board.essence.noChain": "No valid chain left – reshuffle?",
   "board.essence.chainValid": "Chain valid",
   "board.essence.chainInvalid": "Invalid chain – colours must differ",
@@ -20,6 +21,7 @@
   "board.distill.storeHint": "From tier {tier} – or double-click",
   "board.distill.flush": "Empty flask",
   "board.distill.flushHint": "Costs taint (+{amount})",
+  "board.distill.flushVague": "Something impure lingers …",
   "board.distill.noMerge": "No merge possible – empty the flask?",
   "board.distill.waiting": "The flask awaits essences …",
   "board.distill.merged": "Merged",
@@ -33,6 +35,8 @@
   "board.taint.distill": "Distillation",
   "board.taint.rune": "Runes",
   "board.taint.total": "Total",
+  "board.taint.blackChance": "Rift chance",
+  "board.taint.slagChance": "Slag chance",
 
   "board.tier": "Tier {tier}",
 

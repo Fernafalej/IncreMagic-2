@@ -880,9 +880,20 @@
         grid-template-columns: 1fr 1fr 1fr;
       }
 
+      /* Taint noch unerforscht (taintInsight 0): nur Vorrat und Lager */
+      .board-row--bottom.board-row--no-taint {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      /* hidden-Attribut gewinnt immer gegen display-Regeln der Werkstatt */
+      .board-view [hidden] {
+        display: none !important;
+      }
+
       @media (max-width: 760px) {
         .board-row--top,
-        .board-row--bottom {
+        .board-row--bottom,
+        .board-row--bottom.board-row--no-taint {
           grid-template-columns: 1fr;
         }
       }
@@ -1073,6 +1084,12 @@
       .board-list-row--total {
         border-top: 1px solid #3a2a10;
         color: #e8c87a;
+      }
+
+      /* Taint-Wirkung (Erkenntnis-Stufe 3) */
+      .board-list-row--effect {
+        color: #c08a7a;
+        font-style: italic;
       }
 
       .board-list-name {

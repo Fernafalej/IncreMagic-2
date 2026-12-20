@@ -287,6 +287,24 @@ essenceBoard.reset();
 check('Spawn-Gewichte per Modifikator (nur Feuer)', essenceBoard.getGrid().flat().every(e => e === 'fire' || e === 'void'));
 clearModifiers();
 
+// ── 8b. Taint-Erkenntnis (Sichtbarkeit) ─────────────────────────────
+console.log('Taint-Erkenntnis');
+fresh();
+check('taintInsight Default 0', formulas.taintInsight() === 0 && param('taint.insight') === 0);
+const tiBefore = taint.essence;
+essenceBoard.reshuffle();
+check('Taint zählt auch unerkannt (Stufe 0)', taint.essence > tiBefore);
+setModifier('research-taint-1', 'taint.insight', { add: 2 });
+check('setModifier add:2 → 2', formulas.taintInsight() === 2);
+setModifier('research-taint-2', 'taint.insight', { add: 5 });
+check('Begrenzung auf 3', formulas.taintInsight() === 3);
+removeModifier('research-taint-2');
+setModifier('research-taint-1', 'taint.insight', { add: 1.7 });
+check('floor(1.7) → 1', formulas.taintInsight() === 1);
+setModifier('research-taint-1', 'taint.insight', { add: -4 });
+check('Untergrenze 0', formulas.taintInsight() === 0);
+clearModifiers();
+
 // ── 9. serialize / deserialize ──────────────────────────────────────
 console.log('Speichern');
 fresh(7);

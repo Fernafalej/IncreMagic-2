@@ -22,6 +22,7 @@
  *                              + resetPerVoidCell · voidCells           (1 + 0 + 0)
  *  distillFlushTaint(ctx)    = wastedValue · perWastedEssence + slagCells · perSlagCell   (·0.1, ·0)
  *  totalShare(stage)         = taint.totalShare.<stage>                 (1.0)
+ *  taintInsight()            = floor(taint.insight), begrenzt auf 0..3  (0 = Taint unsichtbar)
  *  refillWeight(amount)      = amount ^ distill.refillWeightExponent    (amount)
  *  stoneCost()               = distill.stoneCost                        (1)
  *  tierValue(tier)           = mergeCount ^ (tier − 1)                  (Stufe 2 = 3 Essenzen)
@@ -180,4 +181,17 @@ export type TaintStage = 'essence' | 'distill' | 'rune';
 /** Anteil eines Stufen-Taints, der in den Gesamt-Taint fließt. */
 export function totalShare(stage: TaintStage): number {
     return param(`taint.totalShare.${stage}`);
+}
+
+/** Höchste Erkenntnis-Stufe für Taint (siehe BOARD_SPEC §5). */
+const TAINT_INSIGHT_MAX = 3;
+
+/**
+ * Erkenntnis-Stufe des Spielers über Taint — steuert NUR die Anzeige, nicht die Wirkung.
+ * 0 = unsichtbar, 1 = Ahnung, 2 = Zähler, 3 = Wirkung.
+ */
+export function taintInsight(): number {
+    const v = Math.floor(param('taint.insight'));
+    if (!Number.isFinite(v)) return 0;
+    return Math.min(TAINT_INSIGHT_MAX, Math.max(0, v));
 }

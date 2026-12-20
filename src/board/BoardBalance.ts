@@ -47,6 +47,12 @@ const BALANCE_DEFAULTS = {
     'taint.distill.pMax': 0.20,              // maximale Schlacke-Chance (Sättigung)
     'taint.distill.tHalf': 30,               // Taint, bei dem die halbe maximale Schlacke-Chance erreicht ist
 
+    // ── Taint: Erkenntnis (Sichtbarkeit) ─────────────────────────
+    // Taint wird IMMER gezählt und wirkt IMMER — dieser Wert steuert nur, wie viel der Spieler davon sieht.
+    // 0 = unsichtbar, 1 = Ahnung (nur Gesamt, vage Hinweise), 2 = Zähler (alle Stufen, genaue Kosten),
+    // 3 = Wirkung (zusätzlich Riss-/Schlacke-Chance). Forschung erhöht z. B. per {add: 1}.
+    'taint.insight': 0,
+
     // ── Taint: Anteil am Gesamt-Taint ────────────────────────────
     'taint.totalShare.essence': 1.0,     // Anteil des Essenzbrett-Taints, der in den Gesamt-Taint fließt
     'taint.totalShare.distill': 1.0,     // Anteil des Destillations-Taints

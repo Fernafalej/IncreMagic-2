@@ -2,6 +2,8 @@
  * BoardView — Werkstatt-Ansicht (BOARD_SPEC §8).
  *
  * Oben: links Essenzbrett, rechts Destillation. Darunter: Vorrat, Lager, Taint.
+ * Taint ist eine erforschte Mechanik: Was davon sichtbar ist, bestimmt formulas.taintInsight()
+ * (0 = unsichtbar, 1 = Ahnung, 2 = Zähler, 3 = Wirkung). Gezählt und gewirkt wird immer.
  * Liest ausschließlich die öffentliche Board-Schnittstelle (src/board/index.ts) und
  * aktualisiert sich über boardState.onChange(). Alle Texte über t().
  */
@@ -37,6 +39,10 @@ function fmtTaint(n: number): string {
     return n.toFixed(2);
 }
 
+function fmtPercent(p: number): string {
+    return `${(p * 100).toFixed(1)} %`;
+}
+
 function essenceName(id: string): string {
     return t(`board.essenceName.${id}`);
 }
@@ -63,6 +69,8 @@ export class BoardView {
     private flushHint = h('span', 'board-btn-hint');
 
     // Unten
+    private bottomRow = h('div', 'board-row board-row--bottom');
+    private taintPanel = h('section', 'board-panel board-panel--small');
     private supplyTitle = h('div', 'board-section-title');
     private supplyList = h('div', 'board-list');
     private storageTitle = h('div', 'board-section-title');
@@ -125,12 +133,12 @@ export class BoardView {
 
         top.append(essence, distill);
 
-        const bottom = h('div', 'board-row board-row--bottom');
+        const bottom = this.bottomRow;
         const supply = h('section', 'board-panel board-panel--small');
         supply.append(this.supplyTitle, this.supplyList);
         const storage = h('section', 'board-panel board-panel--small');
         storage.append(this.storageTitle, this.storageList);
-        const taintPanel = h('section', 'board-panel board-panel--small');
+        const taintPanel = this.taintPanel;
         taintPanel.append(this.taintTitle, this.taintList);
         bottom.append(supply, storage, taintPanel);
 
@@ -147,7 +155,6 @@ export class BoardView {
         this.flushBtn.textContent = t('board.distill.flush');
         this.supplyTitle.textContent = t('board.supply.title');
         this.storageTitle.textContent = t('board.storage.title');
-        this.taintTitle.textContent = t('board.taint.title');
     }
 
     // ── Aktualisieren ───────────────────────────────────────────────
@@ -200,7 +207,7 @@ export class BoardView {
         const voidCells = grid.flat().filter(e => e === VOID_ID).length;
         const validChains = essenceBoard.countValidChains();
         const cost = formulas.essenceResetTaint({ cells: n * n, voidCells, validChainsLeft: validChains });
-        this.reshuffleHint.textContent = t('board.essence.reshuffleHint', { amount: fmtTaint(cost) });
+        this.setCostHint(this.reshuffleHint, 'board.essence.reshuffleVague', 'board.essence.reshuffleHint', cost);
 
         if (this.essenceFeedback) {
             this.setStatus(this.essenceStatus, this.essenceFeedback.text, this.essenceFeedback.kind);
@@ -254,7 +261,7 @@ export class BoardView {
         this.storeBtn.disabled = !(isStone(selCell) && selCell.tier >= minTier);
         this.storeHint.textContent = t('board.distill.storeHint', { tier: minTier });
         const cost = formulas.distillFlushTaint({ wastedValue, slagCells });
-        this.flushHint.textContent = t('board.distill.flushHint', { amount: fmtTaint(cost) });
+        this.setCostHint(this.flushHint, 'board.distill.flushVague', 'board.distill.flushHint', cost);
         this.flushBtn.disabled = empty === n * n;
 
         if (this.distillFeedback) {
@@ -301,16 +308,48 @@ export class BoardView {
         this.storageList.replaceChildren(...rows);
     }
 
+    /**
+     * Kostenhinweis an „Neu mischen“ / „Kolben leeren“ je nach Erkenntnis-Stufe:
+     * 0 = kein Hinweis, 1 = vager Text ohne Zahl, ab 2 = genaue Taint-Kosten.
+     */
+    private setCostHint(el: HTMLElement, vagueKey: string, exactKey: string, cost: number): void {
+        const insight = formulas.taintInsight();
+        const text = insight <= 0 ? '' : insight === 1 ? t(vagueKey) : t(exactKey, { amount: fmtTaint(cost) });
+        if (el.textContent !== text) el.textContent = text;
+        el.hidden = text === '';
+    }
+
+    /** Taint-Panel: Stufe 0 ausgeblendet, 1 nur Gesamt, 2 alle Zähler, 3 zusätzlich Wirkung. */
     private updateTaint(): void {
-        const entries: [string, number, string][] = [
-            ['board.taint.essence', taint.essence, ''],
-            ['board.taint.distill', taint.distill, ''],
-            ['board.taint.rune', taint.rune, ''],
-            ['board.taint.total', taint.total, 'board-list-row--total'],
-        ];
+        const insight = formulas.taintInsight();
+        const visible = insight >= 1;
+        this.taintPanel.hidden = !visible;
+        this.bottomRow.classList.toggle('board-row--no-taint', !visible);
+        // Unerkannt: auch versteckt kein Taint-Wort im DOM
+        this.taintTitle.textContent = visible ? t('board.taint.title') : '';
+        if (!visible) {
+            this.taintList.replaceChildren();
+            return;
+        }
+
+        const entries: [string, string, string][] = [];
+        if (insight >= 2) {
+            entries.push(
+                ['board.taint.essence', fmtTaint(taint.essence), ''],
+                ['board.taint.distill', fmtTaint(taint.distill), ''],
+                ['board.taint.rune', fmtTaint(taint.rune), ''],
+            );
+        }
+        entries.push(['board.taint.total', fmtTaint(taint.total), 'board-list-row--total']);
+        if (insight >= 3) {
+            entries.push(
+                ['board.taint.blackChance', fmtPercent(formulas.blackChance(taint.essence)), 'board-list-row--effect'],
+                ['board.taint.slagChance', fmtPercent(formulas.slagChance(taint.distill)), 'board-list-row--effect'],
+            );
+        }
         const rows = entries.map(([key, value, extra]) => {
             const row = h('div', `board-list-row board-list-row--taint ${extra}`.trim());
-            row.append(h('span', 'board-list-name', t(key)), h('span', 'board-list-value', fmtTaint(value)));
+            row.append(h('span', 'board-list-name', t(key)), h('span', 'board-list-value', value));
             return row;
         });
         this.taintList.replaceChildren(...rows);

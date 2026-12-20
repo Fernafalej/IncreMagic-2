@@ -111,6 +111,20 @@ Grundsatz: **Taint steigt bei Verschwendung.**
 - Event: `TAINT_RISING` bleibt Welt-Event; Board emittiert `BOARD_TAINT { stage, value }` (in `EventBus.ts`).
 - Schlacke ist weder wählbar noch Tauschziel; sie verschwindet nur durch „Kolben leeren“ und verbraucht beim Entstehen die gezogene Essenz.
 
+### 5.1 Erkenntnis-Stufen (Taint wird erforscht)
+
+Der Spieler kennt Taint anfangs nicht. **Taint wird immer gezählt und wirkt immer** (Risse/Schlacke entstehen
+auch unerkannt) — freigeschaltet wird nur die Sichtbarkeit.
+- Parameter `taint.insight` (Start 0), Formel `taintInsight() = floor(taint.insight)`, begrenzt auf 0..3.
+- Forschung erhöht ihn per Modifikator, z. B. `setModifier('research-taint-1', 'taint.insight', { add: 1 })`.
+
+| Stufe | Name | Anzeige |
+|---|---|---|
+| 0 | unsichtbar | kein Taint-Panel, keine Kostenhinweise, kein Taint-Wort in der Werkstatt |
+| 1 | Ahnung | Panel nur mit Gesamt; Buttons mit vagem Hinweis ohne Zahl |
+| 2 | Zähler | Panel: Essenzbrett / Destillation / Runen / Gesamt; Buttons mit genauen Kosten |
+| 3 | Wirkung | zusätzlich Riss-Chance (`blackChance`) und Schlacke-Chance (`slagChance`) in % |
+
 ---
 
 ## 6. Runen (Platzhalter)
@@ -129,6 +143,9 @@ Noch nicht gebaut — Entscheidung A (Dreiklang) / B (Rezept-Verhältnis) offen.
 
 - Tab-Leiste oben: **Werkstatt** (Standard, Phase 1) | **Welt** (bisheriges Golem-UI).
 - Werkstatt: links Essenzbrett, rechts Destillation, darunter Vorrat, Lager, Taint (je Stufe + gesamt).
+- Taint-Anzeige richtet sich nach `formulas.taintInsight()` (§5.1) und reagiert live auf Modifikator-Änderungen
+  (über `boardState.onChange`). Stufe 0: Taint-Panel ausgeblendet, untere Zeile nur Vorrat + Lager (2 Spalten).
+  Kostenhinweise an „Neu mischen“/„Kolben leeren“: 0 = keiner, 1 = vage (`board.*.…Vague`), ab 2 = genaue Kosten.
 - `renderEssenceIcon(id, tier?: number, size?: number): SVGSVGElement` — Farbe + Form, Mitte frei für Stufen-Zahl
   (auf dem Essenzbrett leer, in Destillation/Lager die Stufe).
 - Alle Texte via `t('board.*')`.

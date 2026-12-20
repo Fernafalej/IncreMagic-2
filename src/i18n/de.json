@@ -9,6 +9,7 @@
   "board.essence.hint": "Markiere {n} benachbarte Felder verschiedener Farbe. Äther (Stern) ist Joker, Risse sind gesperrt.",
   "board.essence.reshuffle": "Neu mischen",
   "board.essence.reshuffleHint": "Kostet Taint (+{amount})",
+  "board.essence.reshuffleVague": "Das fühlt sich verschwenderisch an …",
   "board.essence.noChain": "Keine gültige Kette mehr – neu mischen?",
   "board.essence.chainValid": "Kette gültig",
   "board.essence.chainInvalid": "Ungültige Kette – Farben müssen verschieden sein",
@@ -20,6 +21,7 @@
   "board.distill.storeHint": "Ab Stufe {tier} – auch per Doppelklick",
   "board.distill.flush": "Kolben leeren",
   "board.distill.flushHint": "Kostet Taint (+{amount})",
+  "board.distill.flushVague": "Etwas Unreines bleibt zurück …",
   "board.distill.noMerge": "Kein Merge mehr möglich – Kolben leeren?",
   "board.distill.waiting": "Der Kolben wartet auf Essenzen …",
   "board.distill.merged": "Verschmolzen",
@@ -33,6 +35,8 @@
   "board.taint.distill": "Destillation",
   "board.taint.rune": "Runen",
   "board.taint.total": "Gesamt",
+  "board.taint.blackChance": "Riss-Chance",
+  "board.taint.slagChance": "Schlacke-Chance",
 
   "board.tier": "Stufe {tier}",
 
