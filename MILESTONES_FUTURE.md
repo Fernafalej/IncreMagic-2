@@ -36,5 +36,10 @@
 
 ## Mischfarben Cyan / Gelb / Pink (Dennis, 2026-12-20)
 - Kommen später aufs Essenzbrett (Gewichte `essence.weight.cyan|yellow|pink` stehen schon auf 0).
-- Gültige Ketten laut Dennis: entweder alle drei Mischfarben (Cyan + Gelb + Pink) oder jeweils 2 von ihnen mit der Komplementärfarbe.
-- Komplementär: Cyan (Erde+Wasser) ↔ Feuer, Gelb (Erde+Feuer) ↔ Wasser, Pink (Feuer+Wasser) ↔ Erde. Genaue Lesart von „2 mit der Komplementärfarbe“ vor dem Bau mit Dennis klären.
+- ✅ Regel bestätigt (Dennis, 2026-12-21): Jede Mischfarbe ist je zur Hälfte zwei Grundfarben —
+  Gelb = ½ Feuer + ½ Erde, Cyan = ½ Erde + ½ Wasser, Pink = ½ Feuer + ½ Wasser.
+  Eine Kette ist gültig, wenn sie **ausbalanciert** ist (Feuer = Erde = Wasser):
+  - 2 × Gelb + Wasser, 2 × Cyan + Feuer, 2 × Pink + Erde (2 gleiche Mischfarben + Komplementärfarbe)
+  - Cyan + Gelb + Pink (jede Mischfarbe einmal)
+  - wie bisher Erde + Wasser + Feuer.
+- Umsetzungs-Idee: Gültigkeit über Anteile prüfen (Summe je Grundfarbe gleich), Äther füllt fehlende Anteile.

@@ -10,14 +10,14 @@
 import {
     boardState, essenceBoard, distillBoard, essenceStore, taint, formulas,
     collectibleEssences, isStone, isSlag, VOID_ID,
-    type ChainResult, type DistillCell, type DistillEvent, type MoveResult,
+    type ChainResult, type DistillCell, type MoveResult,
 } from '../board/index.js';
 import { t, onLanguageChange } from '../i18n/index.js';
 import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
 import { ChainDragInput } from './ChainDragInput.js';
 import { SwapDragInput } from './SwapDragInput.js';
-import { animateCell, dropDelay, fallCell, flyGhost } from './CellAnimator.js';
-import { UI_TIMING } from './UiTiming.js';
+import { DistillAnimator } from './DistillAnimator.js';
+import { animateCell, dropDelay } from './CellAnimator.js';
 
 const CELL_ICON_SIZE = 38;
 /** Ab dieser Lager-Höchststufe heißt der Hinweis „ab Stufe X“ statt „X bis Y“. */
@@ -79,6 +79,13 @@ export class BoardView {
     private distillHint = h('div', 'board-hint');
     private distillGrid = h('div', 'board-grid board-grid--distill');
     private distillSwipe: SwapDragInput | null = null;
+    /** Zustand der Destillation beim letzten Zeichnen (Ausgangspunkt der nächsten Animation). */
+    private lastDistillGrid: DistillCell[][] | null = null;
+    private distillAnimator = new DistillAnimator(
+        this.distillGrid,
+        (r, c) => this.distillCells[r * this.distillN() + c]?.btn,
+        cell => (isStone(cell) ? renderEssenceIcon(cell.essence, cell.tier, CELL_ICON_SIZE) : renderEssenceIcon(SLAG_ID, undefined, CELL_ICON_SIZE)),
+    );
     private distillCells: CellButton[] = [];
     private distillStatus = h('div', 'board-status');
     private distillNext = h('div', 'board-next');
@@ -343,8 +350,11 @@ export class BoardView {
             }
         }
 
-        if (events.length > 0) this.playDistillEvents(events, n);
-        else {
+        const prevGrid = this.lastDistillGrid;
+        this.lastDistillGrid = grid.map(row => row.map(c => (c ? { ...c } : null)));
+        if (events.length > 0) {
+            if (prevGrid && prevGrid.length === n) this.distillAnimator.play(prevGrid, events);
+        } else {
             // Änderungen ohne Ereignis (z. B. Laden): Ziel aufleuchten, Rest fällt nach
             for (const btn of merged) animateCell(btn, 'merge');
             dropped.forEach((btn, i) => animateCell(btn, 'drop', dropDelay(i)));
@@ -429,72 +439,6 @@ export class BoardView {
      * Kostenhinweis an „Neu mischen“ / „Kolben leeren“ je nach Erkenntnis-Stufe:
      * 0 = kein Hinweis, 1 = vager Text ohne Zahl, ab 2 = genaue Taint-Kosten.
      */
-    /**
-     * Spielt die Ereignisse der Destillation als Zeitleiste ab: Merge → Steine fliegen zusammen, Ziel leuchtet;
-     * Fallen → Steine rutschen von ihrer alten Reihe (oder von oberhalb des Bretts) an ihr neues Feld.
-     * Das Brett zeigt schon den Endzustand; die Icons werden bis zu ihrem Einsatz an der alten Stelle gehalten.
-     */
-    private playDistillEvents(events: DistillEvent[], n: number): void {
-        const btnAt = (p: { r: number; c: number }) => this.distillCells[p.r * n + p.c]?.btn;
-        const key = (p: { r: number; c: number }) => `${p.r},${p.c}`;
-        const first = this.distillCells[0]?.btn;
-        const second = n > 1 ? this.distillCells[n]?.btn : undefined;
-        const pitch = first && second
-            ? second.getBoundingClientRect().top - first.getBoundingClientRect().top
-            : (first?.getBoundingClientRect().height ?? 0);
-        // Wo landet ein Feld am Ende? (für Merge-Leuchten und verkettete Fälle)
-        type Arrival = { startRow: number; t: number; duration: number; outside: boolean };
-        const arrivals = new Map<string, Arrival>();
-        const glows = new Map<string, number>(); // aktuelle Position → Zeitpunkt des Aufleuchtens
-        let t = 0;
-        for (const ev of events) {
-            if (ev.kind === 'merge') {
-                const m = ev.info;
-                const target = m.created[0] ? btnAt(m.created[0]) : undefined;
-                if (target) {
-                    for (const p of m.group) {
-                        if (m.created.some(c => c.r === p.r && c.c === p.c)) continue;
-                        const from = btnAt(p);
-                        if (from) flyGhost(this.distillGrid, from, target, renderEssenceIcon(m.essence, m.fromTier, CELL_ICON_SIZE), t);
-                    }
-                }
-                for (const c of m.created) glows.set(key(c), t + UI_TIMING.mergeFlyMs);
-                t += UI_TIMING.mergeStepMs;
-                continue;
-            }
-            // Fallen: alle Züge eines Schritts gleichzeitig (erst alte Einträge einsammeln, dann neu setzen)
-            const maxRows = Math.max(0, ...ev.moves.map(m => m.to.r - m.from.r));
-            const duration = UI_TIMING.fallMs + maxRows * UI_TIMING.fallRowMs;
-            const movedArr = ev.moves.map(m => ({ m, prev: arrivals.get(key(m.from)), glow: glows.get(key(m.from)) }));
-            for (const { m } of movedArr) { arrivals.delete(key(m.from)); glows.delete(key(m.from)); }
-            for (const { m, prev, glow } of movedArr) {
-                const outside = m.from.r < 0;
-                arrivals.set(key(m.to), {
-                    startRow: prev ? prev.startRow : m.from.r,
-                    t,
-                    duration,
-                    outside: prev ? prev.outside : outside,
-                });
-                if (glow !== undefined) glows.set(key(m.to), glow);
-            }
-            t += maxRows > 0 ? duration : UI_TIMING.dropStaggerMs;
-        }
-        for (const [k, g] of glows) {
-            const [r, c] = k.split(',').map(Number);
-            const btn = btnAt({ r, c });
-            if (btn) animateCell(btn, 'merge', g);
-        }
-        let i = 0;
-        for (const [k, a] of arrivals) {
-            const [r, c] = k.split(',').map(Number);
-            const btn = btnAt({ r, c });
-            if (!btn) continue;
-            const rows = r - a.startRow;
-            if (rows > 0 && pitch > 0) fallCell(btn, rows, pitch, a.t, a.duration, a.outside);
-            else animateCell(btn, 'drop', dropDelay(i++, a.t));
-        }
-    }
-
     private setCostHint(el: HTMLElement, vagueKey: string, exactKey: string, cost: number): void {
         const insight = formulas.taintInsight();
         const text = insight <= 0 ? '' : insight === 1 ? t(vagueKey) : t(exactKey, { amount: fmtTaint(cost) });
@@ -581,6 +525,10 @@ export class BoardView {
         const sel = distillBoard.getSelected();
         if (!sel || sel.r !== from.r || sel.c !== from.c) distillBoard.select(from.r, from.c);
         this.onDistillMove(to.r, to.c);
+    }
+
+    private distillN(): number {
+        return Math.round(Math.sqrt(this.distillCells.length));
     }
 
     private onDistillClick(r: number, c: number): void {

@@ -47,18 +47,30 @@ export interface MergeInfo {
     created: Pos[];
     /** Alle Felder der verschmolzenen Gruppe (für die Animation: von hier fliegen die Steine zusammen). */
     group: Pos[];
+    /** Gruppenfelder, auf denen ein Rest-Stein der alten Stufe liegen bleibt. */
+    kept: Pos[];
+    /** Durch den Merge aufgelöste Schlacke-Felder. */
+    cleansed: Pos[];
 }
 
 /** Ein Stein bewegt sich von from nach to (from.r < 0: kommt von oben ins Brett). */
 export interface FallMove {
     from: Pos;
     to: Pos;
+    /** Was sich bewegt (Kopie). */
+    cell: DistillCell;
 }
 
 /** Ablauf einer Aktion für die Darstellung, in Reihenfolge. */
 export type DistillEvent =
     | { kind: 'merge'; info: MergeInfo }
-    | { kind: 'fall'; moves: FallMove[] };
+    | { kind: 'fall'; moves: FallMove[] }
+    /** Spieler tauscht zwei Felder. */
+    | { kind: 'swap'; a: Pos; b: Pos }
+    /** Ein Feld bekommt direkt einen neuen Inhalt (Platzieren, Ins Lager). */
+    | { kind: 'set'; at: Pos; cell: DistillCell }
+    /** Kolben geleert. */
+    | { kind: 'clear' };
 
 export interface MoveResult {
     kind: 'selected' | 'deselected' | 'swapped' | 'placed' | 'invalid';
@@ -196,6 +208,7 @@ class DistillBoardImpl {
         if (distillPlaceMode() && cell === null && (!sel || !distillSwapAllowed())) {
             if (!this.next) return { kind: 'invalid', merges: [] };
             this.grid[r][c] = this.next;
+            this.log({ kind: 'set', at: { r, c }, cell: copyCell(this.next) });
             this.next = null;
             this.selected = null;
             this.drawNext();
@@ -218,6 +231,7 @@ class DistillBoardImpl {
         if (adjacent && distillSwapAllowed() && (cell === null || isStone(cell))) {
             this.grid[r][c] = this.grid[sel.r][sel.c];
             this.grid[sel.r][sel.c] = cell;
+            this.log({ kind: 'swap', a: { ...sel }, b: { r, c } });
             this.selected = null;
             const merges = this.runAction([{ r, c }, sel]);
             return { kind: 'swapped', from: sel, to: { r, c }, merges };
@@ -240,6 +254,7 @@ class DistillBoardImpl {
         if (!isStone(cell) || !canStoreTier(cell.tier)) return false;
         essenceStore.distillates.add(cell.essence, cell.tier, 1);
         this.grid[r][c] = storeLeavesSlag() ? { slag: true } : null;
+        this.log({ kind: 'set', at: { r, c }, cell: copyCell(this.grid[r][c]) });
         if (this.selected && this.selected.r === r && this.selected.c === c) this.selected = null;
         this.runAction([]);
         return true;
@@ -273,6 +288,7 @@ class DistillBoardImpl {
         const amount = distillFlushTaint({ wastedValue, slagCells });
         if (amount > 0) taint.add('distill', amount);
         for (const row of this.grid) row.fill(null);
+        this.log({ kind: 'clear' });
         this.selected = null;
         this.runAction([]);
         return amount;
@@ -388,7 +404,7 @@ class DistillBoardImpl {
                 if (r !== write) {
                     this.grid[write][c] = cell;
                     this.grid[r][c] = null;
-                    moves.push({ from: { r, c }, to: { r: write, c } });
+                    moves.push({ from: { r, c }, to: { r: write, c }, cell: copyCell(cell) });
                     if (this.selected && this.selected.r === r && this.selected.c === c) this.selected = null;
                 }
                 write--;
@@ -426,7 +442,7 @@ class DistillBoardImpl {
             // Animation: mit Schwerkraft kommt der Stein von oberhalb des Bretts (gestapelt), sonst an Ort und Stelle
             const k = (perColumn.get(p.c) ?? 0) + 1;
             perColumn.set(p.c, k);
-            moves.push({ from: gravity ? { r: -k, c: p.c } : { ...p }, to: { ...p } });
+            moves.push({ from: gravity ? { r: -k, c: p.c } : { ...p }, to: { ...p }, cell: copyCell(this.grid[p.r][p.c]) });
         }
         if (moves.length > 0) this.log({ kind: 'fall', moves });
         return moves.length > 0;
@@ -473,12 +489,14 @@ class DistillBoardImpl {
         const anchor = focus.find(f => group.some(p => p.r === f.r && p.c === f.c)) ?? group[0];
         const order = this.bfsOrder(anchor, group);
         const created: Pos[] = [];
+        const kept: Pos[] = [];
         order.forEach((p, i) => {
             if (i < produced) {
                 this.grid[p.r][p.c] = { essence: first.essence, tier: first.tier + 1 };
                 created.push(p);
             } else if (i < produced + rest) {
                 this.grid[p.r][p.c] = { essence: first.essence, tier: first.tier };
+                kept.push(p);
             } else {
                 this.grid[p.r][p.c] = null;
             }
@@ -486,8 +504,10 @@ class DistillBoardImpl {
         if (this.selected && group.some(p => p.r === this.selected!.r && p.c === this.selected!.c)) {
             this.selected = null;
         }
-        this.cleanseSlagAround(group);
-        return { essence: first.essence, fromTier: first.tier, groupSize: group.length, produced, created, group: [...group] };
+        const cleansed = this.cleanseSlagAround(group);
+        return {
+            essence: first.essence, fromTier: first.tier, groupSize: group.length, produced, created, group: [...group], kept, cleansed,
+        };
     }
 
     /** Alle Gruppen gleicher Essenz + Stufe; jede Gruppe zeilenweise sortiert, Gruppen nach erstem Feld. */
@@ -553,9 +573,10 @@ class DistillBoardImpl {
     }
 
     /** Löst bis zu mergeCleansSlagCount() an die Gruppe grenzende Schlacke-Felder auf (zeilenweise). */
-    private cleanseSlagAround(group: Pos[]): void {
+    private cleanseSlagAround(group: Pos[]): Pos[] {
         let left = mergeCleansSlagCount();
-        if (left <= 0) return;
+        const cleansed: Pos[] = [];
+        if (left <= 0) return cleansed;
         const found = new Map<string, Pos>();
         for (const p of group) {
             for (const d of DIRS) {
@@ -566,12 +587,18 @@ class DistillBoardImpl {
         for (const q of [...found.values()].sort((a, b) => a.r - b.r || a.c - b.c)) {
             if (left-- <= 0) break;
             this.grid[q.r][q.c] = null;
+            cleansed.push(q);
         }
+        return cleansed;
     }
 
     private inBounds(r: number, c: number): boolean {
         return r >= 0 && c >= 0 && r < this.grid.length && c < (this.grid[r]?.length ?? 0);
     }
+}
+
+function copyCell(cell: DistillCell): DistillCell {
+    return cell ? { ...cell } : null;
 }
 
 function sanitizeCell(raw: unknown): DistillCell {
