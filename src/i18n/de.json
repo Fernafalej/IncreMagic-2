@@ -20,7 +20,7 @@
   "board.essence.freeReady": "Ruhiges Mischen bereit – kostenlos",
   "board.essence.freeIn": "Ruhiges Mischen wieder in {time}",
   "board.distill.title": "Destillation",
-  "board.distill.hint": "Stein wählen, dann ein Nachbarfeld antippen zum Tauschen. {n} gleiche Steine verschmelzen.",
+  "board.distill.hint": "Stein zum Nachbarfeld wischen (oder wählen und Nachbarfeld antippen) zum Tauschen. {n} gleiche Steine verschmelzen.",
   "board.distill.store": "Ins Lager",
   "board.distill.storeHint": "Stufe {min} bis {max} – auch per Doppelklick",
   "board.distill.flush": "Kolben leeren",

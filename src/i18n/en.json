@@ -20,7 +20,7 @@
   "board.essence.freeReady": "Calm mixing ready – free",
   "board.essence.freeIn": "Calm mixing again in {time}",
   "board.distill.title": "Distillation",
-  "board.distill.hint": "Pick a stone, then tap a neighbouring cell to swap. {n} equal stones merge.",
+  "board.distill.hint": "Swipe a stone onto a neighbouring cell (or pick it and tap the neighbour) to swap. {n} equal stones merge.",
   "board.distill.store": "To storage",
   "board.distill.storeHint": "Tier {min} to {max} – or double-click",
   "board.distill.flush": "Empty flask",

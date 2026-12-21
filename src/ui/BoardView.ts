@@ -15,6 +15,7 @@ import {
 import { t, onLanguageChange } from '../i18n/index.js';
 import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
 import { ChainDragInput } from './ChainDragInput.js';
+import { SwapDragInput } from './SwapDragInput.js';
 import { animateCell, dropDelay, fallCell, flyGhost } from './CellAnimator.js';
 import { UI_TIMING } from './UiTiming.js';
 
@@ -77,6 +78,7 @@ export class BoardView {
     private distillTitle = h('div', 'board-section-title');
     private distillHint = h('div', 'board-hint');
     private distillGrid = h('div', 'board-grid board-grid--distill');
+    private distillSwipe: SwapDragInput | null = null;
     private distillCells: CellButton[] = [];
     private distillStatus = h('div', 'board-status');
     private distillNext = h('div', 'board-next');
@@ -154,6 +156,10 @@ export class BoardView {
         });
 
         const distill = h('section', 'board-panel board-panel--distill');
+        this.distillSwipe = new SwapDragInput(this.distillGrid, {
+            canStart: (r, c) => formulas.distillSwapAllowed() && isStone(distillBoard.getGrid()[r]?.[c] ?? null),
+            swap: (from, to) => this.onDistillSwipe(from, to),
+        });
         const distillActions = h('div', 'board-actions');
         this.storeBtn.type = 'button';
         this.storeBtn.addEventListener('click', () => {
@@ -568,7 +574,21 @@ export class BoardView {
         this.setEssenceFeedback({ text, kind: 'good' });
     }
 
+    /** Wischen in der Destillation: Stein mit dem Nachbarn in Wischrichtung tauschen. */
+    private onDistillSwipe(from: { r: number; c: number }, to: { r: number; c: number }): void {
+        const n = distillBoard.getGrid().length;
+        if (to.r < 0 || to.c < 0 || to.r >= n || to.c >= n) return;
+        const sel = distillBoard.getSelected();
+        if (!sel || sel.r !== from.r || sel.c !== from.c) distillBoard.select(from.r, from.c);
+        this.onDistillMove(to.r, to.c);
+    }
+
     private onDistillClick(r: number, c: number): void {
+        if (this.distillSwipe?.swallowClick()) return;
+        this.onDistillMove(r, c);
+    }
+
+    private onDistillMove(r: number, c: number): void {
         const result: MoveResult = distillBoard.select(r, c);
         if ((result.kind === 'swapped' || result.kind === 'placed') && result.merges.length > 0) {
             const parts = result.merges.map(m =>
