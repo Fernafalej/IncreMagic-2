@@ -42,4 +42,7 @@
   - 2 × Gelb + Wasser, 2 × Cyan + Feuer, 2 × Pink + Erde (2 gleiche Mischfarben + Komplementärfarbe)
   - Cyan + Gelb + Pink (jede Mischfarbe einmal)
   - wie bisher Erde + Wasser + Feuer.
+- Freischaltung (Dennis, 2026-12-21): Anfangs werden Ketten mit und ohne Mischfarben getrennt — gültig sind nur
+  Erde + Wasser + Feuer oder Cyan + Gelb + Pink. Gemischte Ketten (2 gleiche Mischfarben + Komplementärfarbe)
+  werden ein Upgrade (Forschung).
 - Umsetzungs-Idee: Gültigkeit über Anteile prüfen (Summe je Grundfarbe gleich), Äther füllt fehlende Anteile.
