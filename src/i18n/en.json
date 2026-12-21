@@ -55,5 +55,7 @@
   "board.essence.streak": "Calm streak: {n} chains without reshuffling · next chain +{bonus} %",
   "board.distill.storeHintAll": "From tier {min} – or double-click",
   "board.distill.storeHintOne": "Tier {min} only – or double-click",
-  "board.distill.flushRefund": "Stones return to your supply as essence"
+  "board.distill.flushRefund": "Stones return to your supply as essence",
+  "app.version": "Version {version} · {build}",
+  "app.buildDate": "Built on {date}"
 }

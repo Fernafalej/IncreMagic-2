@@ -55,5 +55,7 @@
   "board.essence.streak": "Ruhe-Serie: {n} Ketten ohne Neu-Mischen · nächste Kette +{bonus} %",
   "board.distill.storeHintAll": "Ab Stufe {min} – auch per Doppelklick",
   "board.distill.storeHintOne": "Nur Stufe {min} – auch per Doppelklick",
-  "board.distill.flushRefund": "Steine gehen als Essenz zurück in den Vorrat"
+  "board.distill.flushRefund": "Steine gehen als Essenz zurück in den Vorrat",
+  "app.version": "Version {version} · {build}",
+  "app.buildDate": "Gebaut am {date}"
 }

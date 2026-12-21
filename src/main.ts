@@ -22,6 +22,7 @@ import './golems/ScribeGolem.js'; // Singleton initialisieren — läuft dann vi
 import './world/HarvestArea.js';  // HarvestArea-Singleton initialisieren
 import { distillBoard } from './board/index.js';
 import { RuneForgeView } from './ui/RuneForgeView.js';
+import { mountVersionBadge } from './ui/VersionBadge.js';
 import { ResearchView } from './ui/ResearchView.js';
 import { GolemWorkshopView } from './ui/GolemWorkshopView.js';
 import { RingWorldView } from './ui/RingWorldView.js';
@@ -170,6 +171,9 @@ if (workshopView && worldView && researchView && golemView && ringView && tabBar
 } else {
     console.error('[IncreMagic] Werkstatt-/Tab-Container nicht gefunden.');
 }
+
+// --- Versionsnummer (immer sichtbar) ---
+mountVersionBadge(document.body);
 
 // --- Debug-UI (klein, Ecke) ---
 const debugEl = document.getElementById('debug');
