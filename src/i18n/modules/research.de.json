@@ -25,7 +25,6 @@
   "research.choice.stage.essence": "Essenzbrett",
   "research.choice.stage.distill": "Destillation",
   "research.choice.stage.rune": "Runen",
-
   "research.calmMix.name": "Ruhiges Mischen",
   "research.calmMix.desc": "Alle {minutes} Minuten darfst du das Essenzbrett einmal ruhig neu mischen – ganz ohne Verschwendung.",
   "research.sieve.name": "Sieb",
@@ -49,5 +48,7 @@
   "research.gate.name": "Pforte",
   "research.gate.desc": "Öffnet den Turm. Golems dürfen hinaus in die Ringwelt.",
   "research.selectiveHarvest.name": "Selektive Ernte",
-  "research.selectiveHarvest.desc": "Golems lassen in jedem Ring {percent} % stehen, damit er nachwachsen kann."
+  "research.selectiveHarvest.desc": "Golems lassen in jedem Ring {percent} % stehen, damit er nachwachsen kann.",
+  "research.fineStore.name": "Feines Abfüllen",
+  "research.fineStore.desc": "Auch höherwertige Steine (ab Stufe 3) dürfen aus dem Kolben ins Lager."
 }

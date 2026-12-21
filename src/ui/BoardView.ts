@@ -10,15 +10,18 @@
 import {
     boardState, essenceBoard, distillBoard, essenceStore, taint, formulas,
     collectibleEssences, isStone, isSlag, VOID_ID,
-    type ChainResult, type DistillCell, type MoveResult,
+    type ChainResult, type DistillCell, type DistillEvent, type MoveResult,
 } from '../board/index.js';
 import { t, onLanguageChange } from '../i18n/index.js';
 import { renderEssenceIcon, SLAG_ID } from './EssenceIcons.js';
 import { ChainDragInput } from './ChainDragInput.js';
-import { animateCell, dropDelay } from './CellAnimator.js';
+import { SwapDragInput } from './SwapDragInput.js';
+import { animateCell, dropDelay, fallCell, flyGhost } from './CellAnimator.js';
 import { UI_TIMING } from './UiTiming.js';
 
 const CELL_ICON_SIZE = 38;
+/** Ab dieser Lager-Höchststufe heißt der Hinweis „ab Stufe X“ statt „X bis Y“. */
+const MAX_SHOWN_TIER = 20;
 const LIST_ICON_SIZE = 22;
 const FEEDBACK_MS = 2600;
 const SECONDS_PER_MINUTE = 60;
@@ -64,9 +67,8 @@ export class BoardView {
     private essenceHint = h('div', 'board-hint');
     private essenceGrid = h('div', 'board-grid board-grid--essence');
     private essenceCells: CellButton[] = [];
-    /** Felder, auf denen die letzte Aktion verschmolzen hat (für die Verschmelz-Animation). */
-    private pendingMerges = new Set<string>();
     private essenceStatus = h('div', 'board-status');
+    private essenceStreak = h('div', 'board-streak');
     private reshuffleBtn = h('button', 'board-btn');
     private reshuffleHint = h('span', 'board-btn-hint');
     private freeHint = h('span', 'board-btn-hint');
@@ -76,6 +78,7 @@ export class BoardView {
     private distillTitle = h('div', 'board-section-title');
     private distillHint = h('div', 'board-hint');
     private distillGrid = h('div', 'board-grid board-grid--distill');
+    private distillSwipe: SwapDragInput | null = null;
     private distillCells: CellButton[] = [];
     private distillStatus = h('div', 'board-status');
     private distillNext = h('div', 'board-next');
@@ -136,7 +139,7 @@ export class BoardView {
         const reshuffleGroup = h('div', 'board-action-group');
         reshuffleGroup.append(this.reshuffleBtn, this.reshuffleHint, this.freeHint);
         essenceActions.append(this.confirmBtn, reshuffleGroup);
-        essence.append(this.essenceTitle, this.essenceHint, this.essenceGrid, this.essenceStatus, essenceActions);
+        essence.append(this.essenceTitle, this.essenceHint, this.essenceGrid, this.essenceStreak, this.essenceStatus, essenceActions);
         new ChainDragInput(this.essenceGrid, {
             add: (r, c) => this.onEssenceClick(r, c),
             removeLast: () => {
@@ -153,6 +156,10 @@ export class BoardView {
         });
 
         const distill = h('section', 'board-panel board-panel--distill');
+        this.distillSwipe = new SwapDragInput(this.distillGrid, {
+            canStart: (r, c) => formulas.distillSwapAllowed() && isStone(distillBoard.getGrid()[r]?.[c] ?? null),
+            swap: (from, to) => this.onDistillSwipe(from, to),
+        });
         const distillActions = h('div', 'board-actions');
         this.storeBtn.type = 'button';
         this.storeBtn.addEventListener('click', () => {
@@ -268,6 +275,14 @@ export class BoardView {
             : essenceBoard.isFreeReshuffleReady() ? t('board.essence.freeReady')
                 : t('board.essence.freeIn', { time: fmtTime(essenceBoard.freeReshuffleRemaining()) }));
 
+        // Ruhe-Bonus: Ketten seit dem letzten Neu-Mischen und der Bonus der nächsten Kette
+        const streak = essenceBoard.getCalmStreak();
+        const bonus = formulas.calmStreakFactor(streak) - 1;
+        this.setHint(this.essenceStreak, streak > 0 && bonus > 0
+            ? t('board.essence.streak', { n: streak, bonus: Math.round(bonus * 100) })
+            : '');
+        this.essenceStreak.classList.toggle('board-streak--hot', bonus >= formulas.calmStreakFactor(Infinity) - 1 - 1e-9 && bonus > 0);
+
         // „Kette werten“ nur, wenn längere Ketten erlaubt sind
         this.confirmBtn.hidden = formulas.chainLengthMax() <= formulas.chainLength();
         this.confirmBtn.disabled = !essenceBoard.canConfirm();
@@ -290,10 +305,10 @@ export class BoardView {
             (r, c) => this.onDistillClick(r, c),
             (r, c) => this.onDistillStore(r, c));
 
-        let wastedValue = 0;
-        let slagCells = 0;
         let empty = 0;
-        // Animationen: zuerst Verschmelzen (Stufe gestiegen), danach fallen neue Steine gestaffelt nach
+        // Animationen: Ereignisse der Destillation (Verschmelzen, Fallen) laufen nacheinander ab
+        const events = distillBoard.takeEventLog();
+        const mergeTargets = new Set(events.flatMap(e => (e.kind === 'merge' ? e.info.created.map(p => `${p.r},${p.c}`) : [])));
         const merged: HTMLElement[] = [];
         const dropped: HTMLElement[] = [];
         for (let r = 0; r < n; r++) {
@@ -306,7 +321,7 @@ export class BoardView {
                     if (prev !== '\u0000' && key !== '') {
                         const [pe, pt] = prev.split(':');
                         const tierUp = isStone(data) && pe === data.essence && Number(pt) < data.tier;
-                        if (tierUp || this.pendingMerges.has(`${r},${c}`)) merged.push(cell.btn);
+                        if (tierUp || mergeTargets.has(`${r},${c}`)) merged.push(cell.btn);
                         else dropped.push(cell.btn);
                     }
                     cell.key = key;
@@ -321,25 +336,32 @@ export class BoardView {
                         cell.btn.title = '';
                     }
                 }
-                if (isStone(data)) wastedValue += formulas.tierValue(data.tier);
-                else if (isSlag(data)) slagCells++;
-                else empty++;
+                if (data === null) empty++;
                 cell.btn.classList.toggle('board-cell--selected', !!sel && sel.r === r && sel.c === c);
                 cell.btn.classList.toggle('board-cell--empty', data === null);
-                cell.btn.classList.toggle('board-cell--storable', isStone(data) && data.tier >= minTier);
+                cell.btn.classList.toggle('board-cell--storable', isStone(data) && formulas.canStoreTier(data.tier));
             }
         }
 
-        this.pendingMerges.clear();
-        for (const btn of merged) animateCell(btn, 'merge');
-        const base = merged.length > 0 ? UI_TIMING.refillAfterMergeMs : 0;
-        dropped.forEach((btn, i) => animateCell(btn, 'drop', dropDelay(i, base)));
+        if (events.length > 0) this.playDistillEvents(events, n);
+        else {
+            // Änderungen ohne Ereignis (z. B. Laden): Ziel aufleuchten, Rest fällt nach
+            for (const btn of merged) animateCell(btn, 'merge');
+            dropped.forEach((btn, i) => animateCell(btn, 'drop', dropDelay(i)));
+        }
 
         const selCell = sel ? grid[sel.r][sel.c] : null;
-        this.storeBtn.disabled = !(isStone(selCell) && selCell.tier >= minTier);
-        this.storeHint.textContent = t('board.distill.storeHint', { tier: minTier });
-        const cost = formulas.distillFlushTaint({ wastedValue, slagCells });
+        this.storeBtn.disabled = !(isStone(selCell) && formulas.canStoreTier(selCell.tier));
+        const maxTier = formulas.maxStoreTier();
+        this.storeHint.textContent = maxTier >= MAX_SHOWN_TIER
+            ? t('board.distill.storeHintAll', { min: minTier })
+            : maxTier <= minTier
+                ? t('board.distill.storeHintOne', { min: minTier })
+                : t('board.distill.storeHint', { min: minTier, max: maxTier });
+        const preview = distillBoard.flushPreview();
+        const cost = formulas.distillFlushTaint({ wastedValue: preview.wastedValue, slagCells: preview.slagCells });
         this.setCostHint(this.flushHint, 'board.distill.flushVague', 'board.distill.flushHint', cost);
+        if (this.flushHint.hidden) this.setHint(this.flushHint, t('board.distill.flushRefund'));
         this.flushBtn.disabled = empty === n * n;
 
         // Platzier-Modus: Vorschau des nächsten Steins
@@ -407,6 +429,72 @@ export class BoardView {
      * Kostenhinweis an „Neu mischen“ / „Kolben leeren“ je nach Erkenntnis-Stufe:
      * 0 = kein Hinweis, 1 = vager Text ohne Zahl, ab 2 = genaue Taint-Kosten.
      */
+    /**
+     * Spielt die Ereignisse der Destillation als Zeitleiste ab: Merge → Steine fliegen zusammen, Ziel leuchtet;
+     * Fallen → Steine rutschen von ihrer alten Reihe (oder von oberhalb des Bretts) an ihr neues Feld.
+     * Das Brett zeigt schon den Endzustand; die Icons werden bis zu ihrem Einsatz an der alten Stelle gehalten.
+     */
+    private playDistillEvents(events: DistillEvent[], n: number): void {
+        const btnAt = (p: { r: number; c: number }) => this.distillCells[p.r * n + p.c]?.btn;
+        const key = (p: { r: number; c: number }) => `${p.r},${p.c}`;
+        const first = this.distillCells[0]?.btn;
+        const second = n > 1 ? this.distillCells[n]?.btn : undefined;
+        const pitch = first && second
+            ? second.getBoundingClientRect().top - first.getBoundingClientRect().top
+            : (first?.getBoundingClientRect().height ?? 0);
+        // Wo landet ein Feld am Ende? (für Merge-Leuchten und verkettete Fälle)
+        type Arrival = { startRow: number; t: number; duration: number; outside: boolean };
+        const arrivals = new Map<string, Arrival>();
+        const glows = new Map<string, number>(); // aktuelle Position → Zeitpunkt des Aufleuchtens
+        let t = 0;
+        for (const ev of events) {
+            if (ev.kind === 'merge') {
+                const m = ev.info;
+                const target = m.created[0] ? btnAt(m.created[0]) : undefined;
+                if (target) {
+                    for (const p of m.group) {
+                        if (m.created.some(c => c.r === p.r && c.c === p.c)) continue;
+                        const from = btnAt(p);
+                        if (from) flyGhost(this.distillGrid, from, target, renderEssenceIcon(m.essence, m.fromTier, CELL_ICON_SIZE), t);
+                    }
+                }
+                for (const c of m.created) glows.set(key(c), t + UI_TIMING.mergeFlyMs);
+                t += UI_TIMING.mergeStepMs;
+                continue;
+            }
+            // Fallen: alle Züge eines Schritts gleichzeitig (erst alte Einträge einsammeln, dann neu setzen)
+            const maxRows = Math.max(0, ...ev.moves.map(m => m.to.r - m.from.r));
+            const duration = UI_TIMING.fallMs + maxRows * UI_TIMING.fallRowMs;
+            const movedArr = ev.moves.map(m => ({ m, prev: arrivals.get(key(m.from)), glow: glows.get(key(m.from)) }));
+            for (const { m } of movedArr) { arrivals.delete(key(m.from)); glows.delete(key(m.from)); }
+            for (const { m, prev, glow } of movedArr) {
+                const outside = m.from.r < 0;
+                arrivals.set(key(m.to), {
+                    startRow: prev ? prev.startRow : m.from.r,
+                    t,
+                    duration,
+                    outside: prev ? prev.outside : outside,
+                });
+                if (glow !== undefined) glows.set(key(m.to), glow);
+            }
+            t += maxRows > 0 ? duration : UI_TIMING.dropStaggerMs;
+        }
+        for (const [k, g] of glows) {
+            const [r, c] = k.split(',').map(Number);
+            const btn = btnAt({ r, c });
+            if (btn) animateCell(btn, 'merge', g);
+        }
+        let i = 0;
+        for (const [k, a] of arrivals) {
+            const [r, c] = k.split(',').map(Number);
+            const btn = btnAt({ r, c });
+            if (!btn) continue;
+            const rows = r - a.startRow;
+            if (rows > 0 && pitch > 0) fallCell(btn, rows, pitch, a.t, a.duration, a.outside);
+            else animateCell(btn, 'drop', dropDelay(i++, a.t));
+        }
+    }
+
     private setCostHint(el: HTMLElement, vagueKey: string, exactKey: string, cost: number): void {
         const insight = formulas.taintInsight();
         const text = insight <= 0 ? '' : insight === 1 ? t(vagueKey) : t(exactKey, { amount: fmtTaint(cost) });
@@ -486,9 +574,22 @@ export class BoardView {
         this.setEssenceFeedback({ text, kind: 'good' });
     }
 
+    /** Wischen in der Destillation: Stein mit dem Nachbarn in Wischrichtung tauschen. */
+    private onDistillSwipe(from: { r: number; c: number }, to: { r: number; c: number }): void {
+        const n = distillBoard.getGrid().length;
+        if (to.r < 0 || to.c < 0 || to.r >= n || to.c >= n) return;
+        const sel = distillBoard.getSelected();
+        if (!sel || sel.r !== from.r || sel.c !== from.c) distillBoard.select(from.r, from.c);
+        this.onDistillMove(to.r, to.c);
+    }
+
     private onDistillClick(r: number, c: number): void {
+        if (this.distillSwipe?.swallowClick()) return;
+        this.onDistillMove(r, c);
+    }
+
+    private onDistillMove(r: number, c: number): void {
         const result: MoveResult = distillBoard.select(r, c);
-        for (const m of result.merges) for (const p of m.created) this.pendingMerges.add(`${p.r},${p.c}`);
         if ((result.kind === 'swapped' || result.kind === 'placed') && result.merges.length > 0) {
             const parts = result.merges.map(m =>
                 `${essenceName(m.essence)} ${t('board.tier', { tier: m.fromTier + 1 })}${m.produced > 1 ? ` ×${m.produced}` : ''}`);

@@ -51,9 +51,10 @@ Neue Farben = neuer Eintrag + Gewicht in `BALANCE`. Sammelregeln für Mischfarbe
   Auswertung: bei `chainLengthMax()` Feldern automatisch; ab `chainLength()` Feldern per `confirmChain()` („Kette werten“);
   eine ungültige Markierung ab `chainLength()` wird sofort gewertet. Ohne Forschung (max = k) wie bisher bei genau k Feldern.
 - Ertrag einer gültigen Kette: `yieldFor(id) · chainYieldFactor(len)`, `chainYieldFactor = 1 + (len − k) · essence.longChainBonus` (0.5).
-- Ertrag pro Feld: `yieldFor(essenceId)` (Formel; Start: 1 für Farben, `param('essence.aetherYield')`=1 für Äther (ANNAHME I-07)).
+- Ertrag pro Feld: `yieldFor(essenceId)` (Formel; Start: 1 für Farben, `param('essence.aetherYield')`=1 für Äther nur in reinen Äther-Ketten; in gemischten Ketten wird Äther zur fehlenden Farbe, `chainYieldIds(chain)` (I-07 bestätigt, I-15)).
 - Neu würfeln: `rollCell()` — `void` mit Wahrscheinlichkeit `blackChance(taint.essence)`, sonst gewichtet nach `essence.weight.*`.
 - Kette aus nur Äther (Joker): löst bis zu `param('essence.aetherCleansVoid')` (1) benachbarte `void`-Felder auf (werden neu gewürfelt).
+- **Ruhe-Bonus** (ANNAHME I-11): jede gültige Kette seit dem letzten Neu-Mischen erhöht den Ertrag der nächsten (`calmStreakFactor(n)`), `getCalmStreak()`, im Save als `calmStreak`; Neu mischen setzt zurück.
 - **Neu mischen** (`reshuffle()`): ganzes Brett neu würfeln → `taint.add('essence', essenceResetTaint(ctx))`.
   `ctx = { cells, voidCells, validChainsLeft }`. Start-Formel: `resetBase` (1) + `resetPerValidChain` (0) · validChainsLeft.
   **Kostenlos** (Forschung „Ruhiges Mischen“, `essence.freeReshuffle` ≥ 1): ist die Ladung bereit, kostet Neu mischen 0 Taint
@@ -99,15 +100,20 @@ In beiden Modi: „Ins Lager“ hinterlässt Schlacke (`distill.storeLeavesSlag`
 - **Merge:** Zusammenhängende Gruppe gleicher Essenz + gleicher Stufe mit Größe ≥ `param('distill.mergeCount')` (3)
   → `floor(n / mergeCount)` Steine der Stufe +1, der erste auf dem zuletzt bewegten Feld (sonst erstes Gruppenfeld),
   weitere auf anderen Gruppenfeldern; Rest bleibt. Danach nachfüllen; Kaskaden bis stabil.
+- **Schwerkraft** (Tausch-Modus, `distill.gravity` = 1, I-12): nach jedem Merge rutschen Steine und Schlacke je Spalte
+  nach unten, Nachschub kommt von oben. `distillBoard.takeEventLog()` liefert die Abfolge
+  `{kind:'merge',info} | {kind:'fall',moves:[{from,to}]}` (Nachschub: `from.r < 0`) für die Animation.
 - Keine Obergrenze für Stufen. Wert einer Stufe in Essenzen: `tierValue(tier)` = `mergeCount^(tier-1)`.
-- **Ins Lager:** Stein mit Stufe ≥ `param('distill.minStoreTier')` (2) → `distillates.add`. Feld wird nachgefüllt.
-- **Kolben leeren** (`flush()`): alles entfernen → `taint.add('distill', distillFlushTaint(ctx))`,
-  `ctx = { wastedValue: Σ tierValue, slagCells }`. Start-Formel: `wastedValue · param('taint.distill.perWastedEssence')` (0.1).
+- **Ins Lager:** Stein mit `canStoreTier(tier)` = `minStoreTier` (2) ≤ Stufe ≤ `maxStoreTier` (2; Forschung
+  „Feines Abfüllen“ → alle Stufen, I-14) → `distillates.add`.
+- **Kolben leeren** (`flush()`, I-13): jeder Stein gibt `flushRefund(tier)` = `tierValue · stoneCost · distill.flushRefund` (1)
+  Essenzen in den Vorrat zurück, Schlacke verfällt. Taint: `distillFlushTaint({ wastedValue: nicht Erstattetes, slagCells })`.
+  `flushPreview()` liefert dieselben Zahlen für die Anzeige.
 
 Interface:
 ```ts
 distillBoard.getGrid(); distillBoard.select(r, c): MoveResult; distillBoard.store(r, c): boolean;
-distillBoard.flush(): number; distillBoard.refill(): void; distillBoard.hasPossibleMerge(): boolean
+distillBoard.flush(): number; distillBoard.flushPreview(); distillBoard.takeEventLog(); distillBoard.refill(): void; distillBoard.hasPossibleMerge(): boolean
 ```
 `refill()` wird jeden Tick und nach jeder Aktion aufgerufen (neue Essenzen landen sofort auf freien Feldern).
 

@@ -25,7 +25,6 @@
   "research.choice.stage.essence": "Essence board",
   "research.choice.stage.distill": "Distillation",
   "research.choice.stage.rune": "Runes",
-
   "research.calmMix.name": "Calm Mixing",
   "research.calmMix.desc": "Every {minutes} minutes you may calmly reshuffle the essence board once – without any waste.",
   "research.sieve.name": "Sieve",
@@ -49,5 +48,7 @@
   "research.gate.name": "Gate",
   "research.gate.desc": "Opens the tower. Golems may go out into the ring world.",
   "research.selectiveHarvest.name": "Selective Harvest",
-  "research.selectiveHarvest.desc": "Golems leave {percent} % standing in every ring so it can regrow."
+  "research.selectiveHarvest.desc": "Golems leave {percent} % standing in every ring so it can regrow.",
+  "research.fineStore.name": "Fine Bottling",
+  "research.fineStore.desc": "Higher-tier stones (tier 3 and up) may also be bottled from the flask into storage."
 }

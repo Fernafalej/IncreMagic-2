@@ -42,6 +42,13 @@ export const RESEARCH_BALANCE = {
     // ANNAHME(F-05): Die gewählte Essenz wird mit dreifachem Gewicht nachgelegt.
     'research.targetedRefill.prefMult': 3,        // × auf distill.refillPref.<gewählte Essenz>
 
+    // ── Feines Abfüllen (Destillation) ───────────────────────────
+    // ANNAHME(I-14): Kosten geraten; die Forschung hebt die Lager-Höchststufe so weit an, dass jede Stufe abgefüllt werden darf.
+    'research.fineStore.cost.body': 2,
+    'research.fineStore.cost.binding': 1,
+    'research.fineStore.minTier': 1,
+    'research.fineStore.tierAdd': 98,             // + auf distill.maxStoreTier (2 + 98 = praktisch unbegrenzt)
+
     // ── Reinigung (Taint) ────────────────────────────────────────
     'research.purification.cost.binding': 2,
     'research.purification.cost.growth': 2,

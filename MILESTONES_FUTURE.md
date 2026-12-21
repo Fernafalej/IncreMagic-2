@@ -33,3 +33,8 @@
 ---
 
 *Weitere Ideen → `future_stages.txt`*
+
+## Mischfarben Cyan / Gelb / Pink (Dennis, 2026-12-20)
+- Kommen später aufs Essenzbrett (Gewichte `essence.weight.cyan|yellow|pink` stehen schon auf 0).
+- Gültige Ketten laut Dennis: entweder alle drei Mischfarben (Cyan + Gelb + Pink) oder jeweils 2 von ihnen mit der Komplementärfarbe.
+- Komplementär: Cyan (Erde+Wasser) ↔ Feuer, Gelb (Erde+Feuer) ↔ Wasser, Pink (Feuer+Wasser) ↔ Erde. Genaue Lesart von „2 mit der Komplementärfarbe“ vor dem Bau mit Dennis klären.
