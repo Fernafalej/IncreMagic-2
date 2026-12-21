@@ -1024,6 +1024,22 @@
 
       .board-grid--distill {
         position: relative;
+        overflow: hidden; /* von oben hereinfallende Steine erst im Brett zeigen */
+      }
+
+      /* Während der Destillations-Animation zeigt das Overlay die Steine, die echten Icons sind verdeckt */
+      .board-grid--animating .board-cell > svg {
+        visibility: hidden;
+      }
+
+      .board-token {
+        filter: none;
+        z-index: 4;
+      }
+
+      .board-token--flying {
+        z-index: 6;
+        filter: drop-shadow(0 0 6px rgba(232, 200, 122, 0.8));
       }
 
       .board-ghost {

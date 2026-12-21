@@ -15,6 +15,12 @@ export const UI_TIMING = {
     mergeFlyMs: 420,
     /** Abstand zwischen zwei Merges einer Kaskade (ms) — jede Stufe einzeln sichtbar. */
     mergeStepMs: 700,
+    /** Dauer: zwei Steine tauschen die Plätze (ms). */
+    swapMs: 200,
+    /** Dauer: Ein-/Ausblenden eines Steins (ms). */
+    fadeMs: 180,
+    /** Dauer: neuer Stein nach dem Verschmelzen „ploppt“ auf (ms). */
+    popMs: 320,
     /** Grunddauer: Steine fallen nach unten (Schwerkraft) (ms). */
     fallMs: 240,
     /** Zusätzliche Falldauer je Reihe (ms). */

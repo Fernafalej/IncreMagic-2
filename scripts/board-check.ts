@@ -470,7 +470,10 @@ console.log('\nSchwerkraft (Standard im Tausch-Modus)');
     check('Stufe-2-Stein unten in Spalte 0', isStone(g[4][0]) && g[4][0].essence === 'earth' && g[4][0].tier === 2);
     check('darüberliegende Steine sind nachgerutscht', isStone(g[3][0]) && g[3][0].essence === 'water' && g[3][0].tier === 1);
     const log = distillBoard.takeEventLog();
-    check('Ablauf: Merge, dann Fallen', log.length >= 2 && log[0].kind === 'merge' && log.some(e => e.kind === 'fall'));
+    check('Ablauf: Tausch, Merge, dann Fallen', log.length >= 3 && log[0].kind === 'swap' && log[1].kind === 'merge'
+        && log.some(e => e.kind === 'fall'), log.map(e => e.kind).join(','));
+    const fallEv = log.find(e => e.kind === 'fall');
+    check('Fall-Züge tragen ihren Inhalt mit', !!fallEv && fallEv.kind === 'fall' && fallEv.moves.every(mv => mv.cell !== undefined));
     const fall = log.find(e => e.kind === 'fall');
     check('Fallen bewegt Steine nach unten', !!fall && fall.kind === 'fall' && fall.moves.every(m => m.to.r > m.from.r));
 }
