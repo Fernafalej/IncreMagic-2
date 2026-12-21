@@ -45,4 +45,6 @@
 - Freischaltung (Dennis, 2026-12-21): Anfangs werden Ketten mit und ohne Mischfarben getrennt — gültig sind nur
   Erde + Wasser + Feuer oder Cyan + Gelb + Pink. Gemischte Ketten (2 gleiche Mischfarben + Komplementärfarbe)
   werden ein Upgrade (Forschung).
+- Später (Idee Dennis, 2026-12-21): Mischfarben als „Zwei-Farben-Joker“ — z. B. Gelb darf für Feuer oder Erde stehen.
+- Ultra-Late-Game (Idee Dennis, 2026-12-21): Taint ernten.
 - Umsetzungs-Idee: Gültigkeit über Anteile prüfen (Summe je Grundfarbe gleich), Äther füllt fehlende Anteile.
